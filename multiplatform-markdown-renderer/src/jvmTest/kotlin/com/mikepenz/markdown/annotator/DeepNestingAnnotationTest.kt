@@ -80,7 +80,7 @@ class DeepNestingAnnotationTest {
 
     @Test
     fun definitionInsideDeepQuoteIsFound() {
-        val state = assertIs<State.Success>(parseMarkdown(">".repeat(190) + " [deep]: https://example.com"))
+        val state = assertIs<State.Success>(parseMarkdown(">".repeat(490) + " [deep]: https://example.com"))
 
         assertEquals("https://example.com", state.referenceLinkHandler.find("[deep]"))
     }

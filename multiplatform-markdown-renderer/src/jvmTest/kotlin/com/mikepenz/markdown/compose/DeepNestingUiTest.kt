@@ -28,15 +28,15 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class DeepNestingUiTest {
-    private val quotes = ">".repeat(190) + " quoted"
+    private val quotes = ">".repeat(490) + " quoted"
     private val inline = "*a ".repeat(5_000) + "inline" + " a*".repeat(5_000)
 
     /** Each document with a word of its innermost element, which has to survive. */
     private val documents = listOf(
         quotes to "quoted",
-        "- ".repeat(99) + "listed" to "listed",
-        "1. ".repeat(60) + "ordered" to "ordered",
-        "> - ".repeat(49) + "mixed" to "mixed",
+        "- ".repeat(249) + "listed" to "listed",
+        "1. ".repeat(160) + "ordered" to "ordered",
+        "> - ".repeat(124) + "mixed" to "mixed",
         "> [!NOTE]\n> " + quotes to "quoted",
         inline to "inline",
         "~~a ".repeat(5_000) + "struck" + " a~~".repeat(5_000) to "struck",

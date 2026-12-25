@@ -87,7 +87,7 @@ internal const val MAX_NESTING_DEPTH = 50
  * shortcut: bounds the depth only, parse time still grows with the number of deeply nested or following blank lines.
  * Add a time or size budget if that is too slow.
  */
-internal const val MAX_CONTAINER_PREFIX_LENGTH = 200
+internal const val MAX_CONTAINER_PREFIX_LENGTH = 500
 
 // "[", "]", "x" and "X" are task list boxes: "- [x] - [x] " nests like "- - " does
 private const val CONTAINER_PREFIX_CHARS = " \t>-*+.)0123456789[]xX"
