@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import com.mikepenz.markdown.compose.components.MarkdownComponents
@@ -99,15 +100,15 @@ fun Markdown(
     modifier: Modifier = Modifier.fillMaxSize(),
     padding: MarkdownPadding = markdownPadding(),
     dimens: MarkdownDimens = markdownDimens(),
-    flavour: MarkdownFlavourDescriptor = GFMFlavourDescriptor(),
-    parser: MarkdownParser = MarkdownParser(flavour = flavour, cancellationToken = CancellationToken.NonCancellable),
-    imageTransformer: ImageTransformer = NoOpImageTransformerImpl(),
+    flavour: MarkdownFlavourDescriptor = remember { GFMFlavourDescriptor() },
+    parser: MarkdownParser = remember(flavour) { MarkdownParser(flavour = flavour, cancellationToken = CancellationToken.NonCancellable) },
+    imageTransformer: ImageTransformer = remember { NoOpImageTransformerImpl() },
     annotator: MarkdownAnnotator = markdownAnnotator(),
     extendedSpans: MarkdownExtendedSpans = markdownExtendedSpans(),
     inlineContent: MarkdownInlineContent = markdownInlineContent(),
     components: MarkdownComponents = markdownComponents(),
     animations: MarkdownAnimations = markdownAnimations(),
-    referenceLinkHandler: ReferenceLinkHandler = ReferenceLinkHandlerImpl(),
+    referenceLinkHandler: ReferenceLinkHandler = remember(content) { ReferenceLinkHandlerImpl() },
     lookupLinks: Boolean = true,
     retainState: Boolean = false,
     immediate: Boolean = LocalInspectionMode.current,

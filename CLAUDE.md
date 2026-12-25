@@ -14,6 +14,9 @@ repository.
 ./gradlew :sample:desktop:run
 ./gradlew :sample:web:wasmJsBrowserDevelopmentRun
 
+# Unit tests
+./gradlew jvmTest
+
 # Tests (Paparazzi screenshot tests)
 ./gradlew :sample:android:verifyPaparazzi   # validate against snapshots
 ./gradlew :sample:android:recordPaparazzi   # update snapshots

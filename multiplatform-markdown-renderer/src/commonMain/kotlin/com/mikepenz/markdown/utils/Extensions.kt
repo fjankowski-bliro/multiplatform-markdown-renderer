@@ -11,6 +11,7 @@ import com.mikepenz.markdown.model.MarkdownColors
 import com.mikepenz.markdown.model.MarkdownTypography
 import com.mikepenz.markdown.model.ReferenceLinkHandler
 import org.intellij.markdown.IElementType
+import org.intellij.markdown.MarkdownElementType
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.ASTNode
@@ -18,6 +19,7 @@ import org.intellij.markdown.ast.CompositeASTNode
 import org.intellij.markdown.ast.LeafASTNode
 import org.intellij.markdown.ast.findChildOfType
 import org.intellij.markdown.ast.getTextInNode
+import org.intellij.markdown.flavours.gfm.GFMElementTypes
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
 
 /**
@@ -72,21 +74,79 @@ fun ASTNode.findAlertType(content: String): MarkdownAlertType? =
     findChildOfType(GFMTokenTypes.ALERT_TITLE)?.let { MarkdownAlertType.from(it.getTextInNode(content).toString()) }
 
 /**
- * Find a child node recursive
+ * How deeply elements may nest before the rest is shown as its plain source: the input is untrusted, and rendering
+ * recurses once or more per level.
+ * shortcut: fixed for blocks and inline elements alike, make it configurable if real documents need more.
  */
-internal fun ASTNode.findChildOfTypeRecursive(type: IElementType): ASTNode? {
-    children.forEach {
-        if (it.type == type) {
-            return it
-        } else {
-            val found = it.findChildOfTypeRecursive(type)
-            if (found != null) {
-                return found
-            }
+internal const val MAX_NESTING_DEPTH = 50
+
+/**
+ * The parser's time and memory grow steeply with the container nesting depth, which the container prefix of a line
+ * bounds. Content with a longer prefix must never reach the parser: a few KB then keep it busy for tens of seconds or
+ * exhaust the heap for all threads. The limit leaves room for the [MAX_NESTING_DEPTH] levels which are rendered.
+ * shortcut: bounds the depth only, parse time still grows with the number of deeply nested or following blank lines.
+ * Add a time or size budget if that is too slow.
+ */
+internal const val MAX_CONTAINER_PREFIX_LENGTH = 200
+
+// "[", "]", "x" and "X" are task list boxes: "- [x] - [x] " nests like "- - " does
+private const val CONTAINER_PREFIX_CHARS = " \t>-*+.)0123456789[]xX"
+
+/**
+ * Follows the container prefix of each line through [text], which continues a line whose prefix is [prefix]
+ * columns long so far, or -1 if it already ended. Returns the same for the end of [text], or `null` once a prefix
+ * is longer than [MAX_CONTAINER_PREFIX_LENGTH].
+ */
+internal fun scanContainerPrefix(text: CharSequence, prefix: Int = 0): Int? {
+    var length = prefix
+    for (char in text) {
+        length = when {
+            char == '\n' -> 0
+            // a tab is up to 4 columns, counting it as one would let tab indented lines nest 4 times as deep
+            length >= 0 && char in CONTAINER_PREFIX_CHARS -> length + if (char == '\t') 4 else 1
+            else -> -1
         }
+        if (length > MAX_CONTAINER_PREFIX_LENGTH) return null
     }
-    return null
+    return length
 }
+
+/** A leaf whose source text is shown as it is. Not a parser type, so no annotator takes it for its own. */
+internal val PLAIN_SOURCE: IElementType = MarkdownElementType("PLAIN_SOURCE")
+
+/** A paragraph showing the first [length] characters of the content as they are, for content which is not parsed. */
+internal fun plainSourceNode(length: Int): ASTNode =
+    CompositeASTNode(MarkdownElementTypes.PARAGRAPH, listOf(LeafASTNode(PLAIN_SOURCE, 0, length)))
+
+private val nestingInlineTypes = setOf(
+    MarkdownElementTypes.EMPH,
+    MarkdownElementTypes.STRONG,
+    MarkdownElementTypes.INLINE_LINK,
+    MarkdownElementTypes.FULL_REFERENCE_LINK,
+    MarkdownElementTypes.SHORT_REFERENCE_LINK,
+    GFMElementTypes.STRIKETHROUGH,
+    GFMElementTypes.HIGHLIGHT,
+)
+
+/** Whether the content of this node is past [MAX_NESTING_DEPTH] levels of inline elements. */
+internal fun ASTNode.isNestedTooDeep(): Boolean =
+    generateSequence(this) { it.parent }.filter { it.type in nestingInlineTypes }.drop(MAX_NESTING_DEPTH).any()
+
+/** This node and its descendants in source order. Uses a stack, not recursion, as input may nest arbitrarily deep. */
+internal fun ASTNode.preOrder(descend: (ASTNode) -> Boolean = { true }): Sequence<ASTNode> = sequence {
+    val pending = ArrayDeque(listOf(this@preOrder))
+    while (pending.isNotEmpty()) {
+        val node = pending.removeLast()
+        yield(node)
+        if (descend(node)) pending.addAll(node.children.asReversed())
+    }
+}
+
+/**
+ * Find a descendant node
+ */
+internal fun ASTNode.findChildOfTypeRecursive(type: IElementType): ASTNode? =
+    preOrder().drop(1).firstOrNull { it.type == type }
 
 /**
  * Helper function to drop the first and last element in the children list.
@@ -124,23 +184,28 @@ fun ASTNode.getUnescapedTextInNode(allFileText: CharSequence): String {
  * @return A new list of `ASTNode` objects with auto-link nodes mapped to the target type.
  */
 fun List<ASTNode>.mapAutoLinkToType(targetType: IElementType = MarkdownTokenTypes.TEXT): List<ASTNode> {
-    return map {
-        if (it is LeafASTNode) {
-            if (
-                it.type == GFMTokenTypes.GFM_AUTOLINK ||
-                it.type == MarkdownElementTypes.AUTOLINK ||
-                it.type == MarkdownTokenTypes.EMAIL_AUTOLINK
-            ) {
-                LeafASTNode(targetType, it.startOffset, it.endOffset)
+    // bottom up without recursion: in reverse source order, the children of a node are on top of the stack
+    val mapped = ArrayDeque<ASTNode>()
+    flatMap { node -> node.preOrder { it is CompositeASTNode }.toList() }.asReversed().forEach {
+        mapped.addLast(
+            if (it is LeafASTNode) {
+                if (
+                    it.type == GFMTokenTypes.GFM_AUTOLINK ||
+                    it.type == MarkdownElementTypes.AUTOLINK ||
+                    it.type == MarkdownTokenTypes.EMAIL_AUTOLINK
+                ) {
+                    LeafASTNode(targetType, it.startOffset, it.endOffset)
+                } else {
+                    it
+                }
+            } else if (it is CompositeASTNode) {
+                CompositeASTNode(it.type, List(it.children.size) { mapped.removeLast() })
             } else {
                 it
             }
-        } else if (it is CompositeASTNode) {
-            CompositeASTNode(it.type, it.children.mapAutoLinkToType(targetType))
-        } else {
-            it
-        }
+        )
     }
+    return mapped.asReversed().toList()
 }
 
 /**
@@ -148,35 +213,32 @@ fun List<ASTNode>.mapAutoLinkToType(targetType: IElementType = MarkdownTokenType
  */
 internal fun lookupLinkDefinition(
     store: MutableMap<String, String?>,
-    node: ASTNode,
+    root: ASTNode,
     content: CharSequence,
     recursive: Boolean = true,
     onlyDefinitions: Boolean = false,
 ) {
-    var linkOnly = false
-    val linkLabel = if (node.type == MarkdownElementTypes.LINK_DEFINITION) {
-        node.findChildOfType(MarkdownElementTypes.LINK_LABEL)?.getUnescapedTextInNode(content)
-    } else if (!onlyDefinitions && node.type == MarkdownElementTypes.INLINE_LINK) {
-        node.findChildOfType(MarkdownElementTypes.LINK_TEXT)?.getUnescapedTextInNode(content)
-    } else if (!onlyDefinitions && node.type == MarkdownElementTypes.AUTOLINK) {
-        linkOnly = true
-        (node.children.firstOrNull { it.type.name == MarkdownElementTypes.AUTOLINK.name } ?: node).getUnescapedTextInNode(content)
-    } else {
-        null
-    }
-
-    if (linkLabel != null) {
-        val destination = if (linkOnly) {
-            linkLabel
+    val nodes = if (recursive) root.preOrder() else sequenceOf(root)
+    nodes.forEach { node ->
+        var linkOnly = false
+        val linkLabel = if (node.type == MarkdownElementTypes.LINK_DEFINITION) {
+            node.findChildOfType(MarkdownElementTypes.LINK_LABEL)?.getUnescapedTextInNode(content)
+        } else if (!onlyDefinitions && node.type == MarkdownElementTypes.INLINE_LINK) {
+            node.findChildOfType(MarkdownElementTypes.LINK_TEXT)?.getUnescapedTextInNode(content)
+        } else if (!onlyDefinitions && node.type == MarkdownElementTypes.AUTOLINK) {
+            linkOnly = true
+            (node.children.firstOrNull { it.type.name == MarkdownElementTypes.AUTOLINK.name } ?: node).getUnescapedTextInNode(content)
         } else {
-            node.findChildOfType(MarkdownElementTypes.LINK_DESTINATION)?.getUnescapedTextInNode(content)
+            null
         }
-        store[linkLabel] = destination
-    }
 
-    if (recursive) {
-        node.children.forEach {
-            lookupLinkDefinition(store, it, content)
+        if (linkLabel != null) {
+            val destination = if (linkOnly) {
+                linkLabel
+            } else {
+                node.findChildOfType(MarkdownElementTypes.LINK_DESTINATION)?.getUnescapedTextInNode(content)
+            }
+            store[linkLabel] = destination
         }
     }
 }

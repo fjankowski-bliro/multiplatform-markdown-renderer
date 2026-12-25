@@ -250,7 +250,8 @@ private class StreamingRenderStats {
 
     fun record(model: MarkdownComponentModel) {
         componentCalls += 1
-        nodes += "${model.node.type}:${model.node.startOffset}:${model.node.endOffset}"
+        // while streaming, offsets are relative to the block, so only its text tells blocks apart
+        nodes += "${model.node.type}:${model.node.startOffset}:${model.node.endOffset}:${model.content}"
     }
 
     fun snapshot() = StreamingRenderStatsSnapshot(

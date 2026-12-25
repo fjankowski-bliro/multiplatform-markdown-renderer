@@ -3,6 +3,8 @@ package com.mikepenz.markdown.m3.a11y
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsNode
@@ -261,7 +263,10 @@ class MarkdownA11yTest {
 
 @androidx.compose.runtime.Composable
 private fun Wrap(content: @androidx.compose.runtime.Composable () -> Unit) {
-    MaterialTheme { Surface { Column { content() } } }
+    // parse during composition: several tests read the tree without waiting for an async parse
+    CompositionLocalProvider(LocalInspectionMode provides true) {
+        MaterialTheme { Surface { Column { content() } } }
+    }
 }
 
 /** `Markdown` parses off the test thread; wait until the content is composed before reading the tree. */

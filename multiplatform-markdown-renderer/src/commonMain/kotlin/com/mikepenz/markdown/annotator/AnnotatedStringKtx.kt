@@ -16,9 +16,12 @@ import com.mikepenz.markdown.model.MarkdownAnnotator
 import com.mikepenz.markdown.model.ReferenceLinkHandler
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.utils.MARKDOWN_TAG_IMAGE_URL
+import com.mikepenz.markdown.utils.PLAIN_SOURCE
 import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import com.mikepenz.markdown.utils.innerList
+import com.mikepenz.markdown.utils.isNestedTooDeep
 import com.mikepenz.markdown.utils.mapAutoLinkToType
+import com.mikepenz.markdown.utils.preOrder
 import com.mikepenz.markdown.utils.resolveImageLink
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
@@ -148,7 +151,7 @@ fun AnnotatedString.Builder.appendMarkdownLink(
     if (annotation != null) {
         if (text != null) annotatorSettings.referenceLinkHandler?.store(text, annotation)
         withLink(LinkAnnotation.Url(annotation, annotatorSettings.linkTextSpanStyle, annotatorSettings.linkInteractionListener)) {
-            buildMarkdownAnnotatedString(content, linkText.mapAutoLinkToType(), annotatorSettings)
+            buildMarkdownAnnotatedString(content, linkText.mapAutoLinksIfAny(), annotatorSettings)
         }
     } else {
         buildMarkdownAnnotatedString(content, linkText, annotatorSettings)
@@ -185,7 +188,7 @@ fun AnnotatedString.Builder.appendMarkdownReference(
 
     if (url != null) {
         withLink(LinkAnnotation.Url(url, annotatorSettings.linkTextSpanStyle, annotatorSettings.linkInteractionListener)) {
-            buildMarkdownAnnotatedString(content, linkText.mapAutoLinkToType(), annotatorSettings)
+            buildMarkdownAnnotatedString(content, linkText.mapAutoLinksIfAny(), annotatorSettings)
         }
     } else {
         // if no reference is found, reference links are rendered as their individual components
@@ -195,6 +198,14 @@ fun AnnotatedString.Builder.appendMarkdownReference(
         }
         buildMarkdownAnnotatedString(content, labelNode, annotatorSettings)
     }
+}
+
+// mapAutoLinkToType() rebuilds composites without a parent, which hides an enclosing table cell from code spans
+private fun List<ASTNode>.mapAutoLinksIfAny(): List<ASTNode> =
+    flatMap { if (it.containsAutoLink()) listOf(it).mapAutoLinkToType() else listOf(it) }
+
+private fun ASTNode.containsAutoLink(): Boolean = preOrder { it.type != MarkdownElementTypes.CODE_SPAN }.any {
+    it.type == GFMTokenTypes.GFM_AUTOLINK || it.type == MarkdownElementTypes.AUTOLINK || it.type == MarkdownTokenTypes.EMAIL_AUTOLINK
 }
 
 /**
@@ -238,6 +249,39 @@ private fun AnnotatedString.Builder.appendEmailAutoLink(
 }
 
 /**
+ * Appends the raw source of a code span, as its content is literal: no escapes, links or elements apply.
+ */
+private fun AnnotatedString.Builder.appendCodeSpanContent(
+    content: String,
+    node: ASTNode,
+    annotatorSettings: AnnotatorSettings,
+) {
+    val annotate = annotatorSettings.annotator.annotate
+    val eol = if (annotatorSettings.annotator.config.eolAsNewLine) '\n' else ' '
+    // GFM unescapes `\|` in table cells, even inside code
+    val inCell = generateSequence(node.parent) { it.parent }.any { it.type == GFMTokenTypes.CELL }
+    var lineStart = false
+    val tokens = node.children.innerList().filterNot { child ->
+        // quote markers and indentation of a continuation line are not part of the code
+        val linePrefix = lineStart && (child.type == MarkdownTokenTypes.BLOCK_QUOTE || child.type == MarkdownTokenTypes.WHITE_SPACE)
+        if (!linePrefix) lineStart = child.type == MarkdownTokenTypes.EOL
+        // the CR of a CRLF is its own token, which would hide the line ending from the check below
+        linePrefix || child.getTextInNode(content).toString() == "\r"
+    }
+    // CommonMark drops one space or line ending from each end if both have one, unless there is nothing else
+    val strip = tokens.any { token -> token.getTextInNode(content).any { it !in " \r\n" } } &&
+        tokens.first().getTextInNode(content).first() in " \n" && tokens.last().getTextInNode(content).last() in " \n"
+
+    tokens.forEachIndexed { index, child ->
+        if (annotate != null && annotate(content, child)) return@forEachIndexed
+        var text = if (child.type == MarkdownTokenTypes.EOL) eol.toString() else child.getTextInNode(content).toString().replace("\r", "")
+        if (strip && index == 0) text = text.drop(1)
+        if (strip && index == tokens.lastIndex) text = text.dropLast(1)
+        append(if (inCell) text.replace("\\|", "|") else text)
+    }
+}
+
+/**
  * Builds an [AnnotatedString] with the contents of the given Markdown [ASTNode] node.
  *
  * This method automatically constructs the string with child components like:
@@ -270,6 +314,11 @@ fun AnnotatedString.Builder.buildMarkdownAnnotatedString(
     children: List<ASTNode>,
     annotatorSettings: AnnotatorSettings,
 ) {
+    // every level of inline nesting recurses through here, custom annotators included
+    if (children.firstOrNull()?.parent?.isNestedTooDeep() == true) {
+        append(content.substring(children.first().startOffset, children.last().endOffset))
+        return
+    }
     val annotate = annotatorSettings.annotator.annotate
     val eolAsNewLine = annotatorSettings.annotator.config.eolAsNewLine
     var skipIfNext: Any? = null
@@ -307,7 +356,7 @@ fun AnnotatedString.Builder.buildMarkdownAnnotatedString(
                     MarkdownElementTypes.CODE_SPAN -> {
                         pushStyle(annotatorSettings.codeSpanStyle)
                         append(' ')
-                        buildMarkdownAnnotatedString(content, child.children.innerList(), annotatorSettings)
+                        appendCodeSpanContent(content, child, annotatorSettings)
                         append(' ')
                         pop()
                     }
@@ -321,7 +370,7 @@ fun AnnotatedString.Builder.buildMarkdownAnnotatedString(
                     // must survive: without these branches the whole span (delimiters and the
                     // content between them) falls through to `else` and is silently dropped, so
                     // e.g. "Pay bills $100 and $50" renders as "Pay bills 50".
-                    GFMElementTypes.INLINE_MATH, GFMElementTypes.BLOCK_MATH ->
+                    GFMElementTypes.INLINE_MATH, GFMElementTypes.BLOCK_MATH, PLAIN_SOURCE ->
                         append(child.getTextInNode(content))
 
                     GFMElementTypes.HIGHLIGHT -> {
