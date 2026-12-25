@@ -18,6 +18,8 @@ kotlin {
             implementation(baseLibs.jetbrains.compose.foundation)
             implementation(libs.ktor.client.java)
             implementation(baseLibs.kotlinx.coroutines.swing)
+            // Only part of the build with a login for GitHub Packages
+            findProject(":multiplatform-markdown-renderer-commonmark")?.let { runtimeOnly(it) }
         }
     }
 }

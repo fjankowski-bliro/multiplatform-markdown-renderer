@@ -28,11 +28,14 @@ import com.mikepenz.markdown.model.markdownExtendedSpans
 import com.mikepenz.markdown.model.markdownInlineContent
 import com.mikepenz.markdown.model.markdownPadding
 import com.mikepenz.markdown.model.rememberMarkdownState
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownEngine
 import com.mikepenz.markdown.utils.MarkdownLogger
 
 @Composable
 fun RecompositionPage(
     modifier: Modifier = Modifier,
+    engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
 ) {
     DisposableEffect(Unit) {
         MarkdownLogger.enabled = true
@@ -77,7 +80,8 @@ fun RecompositionPage(
         
         val markdownState = rememberMarkdownState(
             if (includeCounter) counter else 0,
-            retainState = retainState
+            retainState = retainState,
+            engine = engine,
         ) {
             if (includeCounter) {
                 "## My markdown text $counter"

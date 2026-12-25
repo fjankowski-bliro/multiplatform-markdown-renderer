@@ -24,14 +24,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.model.State
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownEngine
 
 @Composable
 fun FlowMarkdownPage(
     modifier: Modifier = Modifier,
+    engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
 ) {
-    val viewModel = remember { FlowMarkdownViewModel() }
+    val viewModel = remember(engine) { FlowMarkdownViewModel(engine) }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(viewModel) {
         onDispose {
             viewModel.dispose()
         }
