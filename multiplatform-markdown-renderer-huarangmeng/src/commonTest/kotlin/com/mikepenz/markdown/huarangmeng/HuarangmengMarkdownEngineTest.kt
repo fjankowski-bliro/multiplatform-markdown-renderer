@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class HuarangmengMarkdownEngineTest {
     private val engine = HuarangmengMarkdownEngine()
@@ -90,5 +91,38 @@ class HuarangmengMarkdownEngineTest {
     fun alertWithoutParagraph() {
         assertIs<MarkdownNode.Alert>(engine.parse("> [!TIP]\n==").children.single())
         assertIs<MarkdownNode.Alert>(engine.parse("> [!TIP]\n| | a\nb\n|-|-|").children.first())
+    }
+
+    @Test
+    fun deepNestingIsShownAsSource() {
+        fun nested(levels: Int) = "*a ~~b ".repeat(levels / 2) + "x" + " b~~ a*".repeat(levels / 2)
+        fun plain(text: String) = listOf(MarkdownNode.Text(0, text.length, text))
+
+        assertEquals(JetBrainsMarkdownEngine().parse(nested(50)), engine.parse(nested(50)))
+        for (levels in listOf(52, 200, 10_000)) {
+            assertEquals(plain(nested(levels)), engine.parse(nested(levels)).children.single().children)
+            assertEquals(plain(nested(levels)), engine.openStream().append(nested(levels)).tail.single().children)
+        }
+    }
+
+    @Test
+    fun textThatWouldOverflowTheParserIsPlain() {
+        fun plain(text: String) = listOf(MarkdownNode.Paragraph(0, text.length, listOf(MarkdownNode.Text(0, text.length, text))))
+        // The last ones hide what is nested between elements that look simple
+        listOf("*a ", "~~a ", "![a", "*a\\* ", "*a `b* c` ", "*a [b* ](u) ").forEach {
+            val text = it.repeat(5000)
+            assertEquals(plain(text), engine.parse(text).children, it)
+            val stream = engine.openStream()
+            assertEquals(plain(text), text.chunked(1000).map(stream::append).last().tail, it)
+        }
+    }
+
+    @Test
+    fun longTextsKeepTheirStyles() {
+        val lines = listOf("**a** b, *c d*: snake_case ~~e~~ 2 * 3", "| **a** | _b_ |", "- **a:** b", "a **b\nc**\n", "a **b\nc**\r\n\r")
+        lines.forEach { line ->
+            val text = "$line\n".repeat(600)
+            assertTrue(engine.parse(text).children.singleOrNull()?.children?.singleOrNull() !is MarkdownNode.Text, line)
+        }
     }
 }

@@ -23,6 +23,9 @@ class MicromarkMarkdownEngine : MarkdownEngine {
         MarkdownNode.Document(0, content.length, MdastConverter(content).blocks(fromMarkdown(content, options), content.length))
 }
 
+/** Inline elements in more than this many others are shown as their source, as [MarkdownEngine] asks for. */
+private const val MAX_NESTING_DEPTH = 50
+
 private class MdastConverter(private val source: String) {
 
     fun blocks(parent: MdastNode, parentEnd: Int): List<Block> = parent.mapChildren(parentEnd, ::block).filterNotNull()
@@ -103,9 +106,16 @@ private class MdastConverter(private val source: String) {
         return MarkdownNode.TableRow(node.startOffset, node.endOffset, cells + missing)
     }
 
-    private fun inlines(parent: MdastNode, parentStart: Int, parentEnd: Int): List<Inline> {
+    /** @param depth In how many inline elements the content of [parent] is. */
+    private fun inlines(parent: MdastNode, parentStart: Int, parentEnd: Int, depth: Int = 0): List<Inline> {
         val nodes = parent.childList
-        return nodes.zip(ranges(nodes, parentStart, parentEnd)) { node, (start, end) -> inline(node, start, end) }.flatten()
+        val ranges = ranges(nodes, parentStart, parentEnd)
+        if (depth > MAX_NESTING_DEPTH && nodes.isNotEmpty()) {
+            val start = ranges.first().first
+            val end = ranges.last().second
+            return listOf(MarkdownNode.Text(start, end, source.substring(start, end)))
+        }
+        return nodes.zip(ranges) { node, (start, end) -> inline(node, start, end, depth) }.flatten()
     }
 
     /**
@@ -135,17 +145,17 @@ private class MdastConverter(private val source: String) {
         }
     }
 
-    private fun inline(node: MdastNode, start: Int, end: Int): List<Inline> = when (node.type) {
+    private fun inline(node: MdastNode, start: Int, end: Int, depth: Int): List<Inline> = when (node.type) {
         "text" -> text(start, end, node.value.orEmpty())
         // Its position includes the line break
         "break" -> listOf(MarkdownNode.HardBreak(start, end - 1))
-        "emphasis" -> listOf(MarkdownNode.Emphasis(start, end, inlines(node, start, end)))
-        "strong" -> listOf(MarkdownNode.Strong(start, end, inlines(node, start, end)))
-        "delete" -> listOf(MarkdownNode.Strikethrough(start, end, inlines(node, start, end)))
+        "emphasis" -> listOf(MarkdownNode.Emphasis(start, end, inlines(node, start, end, depth + 1)))
+        "strong" -> listOf(MarkdownNode.Strong(start, end, inlines(node, start, end, depth + 1)))
+        "delete" -> listOf(MarkdownNode.Strikethrough(start, end, inlines(node, start, end, depth + 1)))
         "inlineCode" -> listOf(MarkdownNode.CodeSpan(start, end, node.value.orEmpty()))
         "html" -> listOf(MarkdownNode.HtmlInline(start, end, node.value.orEmpty()))
-        "link" -> listOf(MarkdownNode.Link(start, end, LinkTarget.Url(node.url.orEmpty()), inlines(node, start, end)))
-        "linkReference" -> listOf(MarkdownNode.Link(start, end, LinkTarget.Reference(node.label.orEmpty()), inlines(node, start, end)))
+        "link" -> listOf(MarkdownNode.Link(start, end, LinkTarget.Url(node.url.orEmpty()), inlines(node, start, end, depth + 1)))
+        "linkReference" -> listOf(MarkdownNode.Link(start, end, LinkTarget.Reference(node.label.orEmpty()), inlines(node, start, end, depth + 1)))
         "image" -> listOf(MarkdownNode.Image(start, end, LinkTarget.Url(node.url.orEmpty()), node.alt?.ifBlank { null }))
         "imageReference" -> listOf(MarkdownNode.Image(start, end, LinkTarget.Reference(node.label.orEmpty()), node.alt?.ifBlank { null }))
         else -> emptyList()

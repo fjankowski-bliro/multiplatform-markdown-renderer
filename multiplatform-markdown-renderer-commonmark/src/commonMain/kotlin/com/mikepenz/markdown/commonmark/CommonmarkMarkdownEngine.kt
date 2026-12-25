@@ -79,6 +79,9 @@ class CommonmarkMarkdownEngine : MarkdownEngine {
         MarkdownNode.Document(0, content.length, CommonmarkNodeConverter(content).blocks(parser.parse(content)))
 }
 
+/** Inline elements in more than this many others are shown as their source, as [MarkdownEngine] asks for. */
+private const val MAX_NESTING_DEPTH = 50
+
 private class HighlightNode : CustomNode()
 
 private object HighlightProcessor : DelimiterProcessor {
@@ -185,8 +188,15 @@ private class CommonmarkNodeConverter(private val source: String) {
         },
     )
 
-    /** @param inLink Whether to turn links into text, as links can't contain links. */
-    private fun inlines(parent: Node, inLink: Boolean = false): List<Inline> {
+    /**
+     * @param inLink Whether to turn links into text, as links can't contain links.
+     * @param depth In how many inline elements the content of [parent] is.
+     */
+    private fun inlines(parent: Node, inLink: Boolean = false, depth: Int = 0): List<Inline> {
+        if (depth > MAX_NESTING_DEPTH) {
+            val children = parent.children().filter { it.sourceSpans.isNotEmpty() }
+            return if (children.isEmpty()) emptyList() else listOf(sourceText(children.first().start, children.last().end))
+        }
         val result = mutableListOf<Inline>()
 
         fun add(inline: Inline) {
@@ -210,10 +220,10 @@ private class CommonmarkNodeConverter(private val source: String) {
                 is HardLineBreak -> result += MarkdownNode.HardBreak(result.lastOrNull()?.end ?: position, source.indexOf('\n', position))
                 is Text -> if (node.literal.isNotEmpty()) add(text(node))
                 is ReferenceNode -> when {
-                    node.isImage -> add(image(node, LinkTarget.Reference(label(node.label))))
+                    node.isImage -> add(image(node, LinkTarget.Reference(label(node.label)), depth))
                     inLink -> {
                         // Within a link, `[1]` is most likely just text
-                        val children = inlines(node, inLink = true)
+                        val children = inlines(node, inLink = true, depth = depth + 1)
                         if (children.isNotEmpty()) {
                             add(sourceText(node.start, children.first().start))
                             children.forEach(::add)
@@ -221,18 +231,18 @@ private class CommonmarkNodeConverter(private val source: String) {
                         }
                     }
 
-                    else -> add(MarkdownNode.Link(node.start, node.end, LinkTarget.Reference(label(node.label)), inlines(node)))
+                    else -> add(MarkdownNode.Link(node.start, node.end, LinkTarget.Reference(label(node.label)), inlines(node, depth = depth + 1)))
                 }
 
                 is Link ->
-                    if (inLink) inlines(node, inLink = true).forEach(::add)
-                    else add(MarkdownNode.Link(node.start, node.end, LinkTarget.Url(node.destination.orEmpty()), inlines(node, inLink = true)))
+                    if (inLink) inlines(node, inLink = true, depth = depth + 1).forEach(::add)
+                    else add(MarkdownNode.Link(node.start, node.end, LinkTarget.Url(node.destination.orEmpty()), inlines(node, inLink = true, depth = depth + 1)))
 
-                is Image -> add(image(node, LinkTarget.Url(node.destination.orEmpty())))
-                is Emphasis -> add(MarkdownNode.Emphasis(node.start, node.end, inlines(node, inLink)))
-                is StrongEmphasis -> add(MarkdownNode.Strong(node.start, node.end, inlines(node, inLink)))
-                is Strikethrough -> add(MarkdownNode.Strikethrough(node.start, node.end, inlines(node, inLink)))
-                is HighlightNode -> add(MarkdownNode.Highlight(node.start, node.end, inlines(node, inLink)))
+                is Image -> add(image(node, LinkTarget.Url(node.destination.orEmpty()), depth))
+                is Emphasis -> add(MarkdownNode.Emphasis(node.start, node.end, inlines(node, inLink, depth + 1)))
+                is StrongEmphasis -> add(MarkdownNode.Strong(node.start, node.end, inlines(node, inLink, depth + 1)))
+                is Strikethrough -> add(MarkdownNode.Strikethrough(node.start, node.end, inlines(node, inLink, depth + 1)))
+                is HighlightNode -> add(MarkdownNode.Highlight(node.start, node.end, inlines(node, inLink, depth + 1)))
                 is Code -> add(MarkdownNode.CodeSpan(node.start, node.end, node.literal))
                 is HtmlInline -> add(MarkdownNode.HtmlInline(node.start, node.end, node.literal))
             }
@@ -250,8 +260,8 @@ private class CommonmarkNodeConverter(private val source: String) {
 
     private fun sourceText(start: Int, end: Int) = MarkdownNode.Text(start, end, source.substring(start, end))
 
-    private fun image(node: Node, target: LinkTarget) =
-        MarkdownNode.Image(node.start, node.end, target, inlines(node, inLink = true).plainText().ifBlank { null })
+    private fun image(node: Node, target: LinkTarget, depth: Int) =
+        MarkdownNode.Image(node.start, node.end, target, inlines(node, inLink = true, depth = depth + 1).plainText().ifBlank { null })
 
     private fun List<Inline>.plainText(): String = joinToString("") {
         when (it) {

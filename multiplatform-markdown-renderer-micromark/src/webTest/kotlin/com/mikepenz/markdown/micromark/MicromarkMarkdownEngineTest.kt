@@ -5,6 +5,7 @@ import com.mikepenz.markdown.parser.LinkTarget
 import com.mikepenz.markdown.parser.MarkdownNode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class MicromarkMarkdownEngineTest {
     private val engine = MicromarkMarkdownEngine()
@@ -63,5 +64,16 @@ class MicromarkMarkdownEngineTest {
         val (first, second) = list.children
         assertEquals("> - ```\n>   a".length, first.end)
         assertEquals("> - ```\n>   a\n> ".length, second.start)
+    }
+
+    @Test
+    fun deepNestingIsShownAsSource() {
+        listOf("*a ~~b ".repeat(30) + "x" + " b~~ a*".repeat(30), "**a ".repeat(51) + "x" + " a**".repeat(51)).forEach {
+            assertEquals(JetBrainsMarkdownEngine().parse(it), engine.parse(it))
+        }
+        val nested = "*a ~~b ".repeat(500) + "x" + " b~~ a*".repeat(500)
+        val levels = generateSequence<List<MarkdownNode>>(engine.parse(nested).children) { nodes -> nodes.flatMap { it.children }.ifEmpty { null } }
+        // The paragraph, 51 styles and the text in them
+        assertTrue(levels.count() <= 53)
     }
 }

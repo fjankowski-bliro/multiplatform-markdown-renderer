@@ -43,6 +43,9 @@ import com.mikepenz.markdown.parser.MarkdownStream
 // Plain URLs are found by NodeConverter, as the parser would break `[http://a.b](http://a.b)` and `**http://a.b**`
 private val flavour = GFMFlavour
 
+/** Texts with inline elements nested deeper than this are shown as their source, as [MarkdownEngine] asks for. */
+private const val MAX_NESTING_DEPTH = 50
+
 /**
  * Parses GitHub Flavored Markdown with [huarangmeng/Markdown](https://github.com/huarangmeng/Markdown).
  *
@@ -51,9 +54,12 @@ private val flavour = GFMFlavour
  *
  * The parser looks up references itself, so a `ReferenceLinkHandler` can't add links that the document doesn't define.
  * Highlights such as `==text==` and formulas such as `$x$` are plain text.
+ *
+ * A text with hundreds of style markers that may be nested is shown as its source, see [mayOverflow].
  */
 class HuarangmengMarkdownEngine : MarkdownEngine {
     override fun parse(content: String): MarkdownNode.Document {
+        if (mayOverflow(content)) return MarkdownNode.Document(0, content.length, listOf(plainSource(content)))
         val document = MarkdownParser(flavour).parse(content)
         val converter = NodeConverter(Source(content), document.linkDefinitions.values.toList())
         return MarkdownNode.Document(0, content.length, inSourceOrder(document.children.mapNotNull(converter::block)))
@@ -65,9 +71,14 @@ class HuarangmengMarkdownEngine : MarkdownEngine {
         private var converter = NodeConverter(source, emptyList(), isStream = true)
         private var nodes: List<Node> = emptyList()
         private var blocks: List<Block?> = emptyList()
+        private var isPlain = false
 
         override fun append(chunk: String): MarkdownStream.Snapshot {
+            // Only the last paragraph can still get more markers
+            val from = source.text.lastIndexOf("\n\n").coerceAtLeast(0)
             source.append(chunk)
+            isPlain = isPlain || mayOverflow(source.text, from)
+            if (isPlain) return MarkdownStream.Snapshot(stable = emptyList(), tail = listOf(plainSource(source.text.toString())))
             val document = parser.append(chunk)
             val nextNodes = document.children
             val definitions = document.linkDefinitions.values.toList()
@@ -93,6 +104,63 @@ class HuarangmengMarkdownEngine : MarkdownEngine {
         return (others + definitions.filter { definition -> others.none { definition.start in it.start until it.end } }).sortedBy { it.start }
     }
 }
+
+/**
+ * Whether [text] could have so many nested inline elements that the parser overflows the stack, which can't be caught on iOS. It
+ * has no limit of its own and fails between 700 and 1000 levels there.
+ *
+ * Counts the markers in each paragraph, without those of simple elements such as `**bold**`, as they are never nested.
+ *
+ * shortcut: also counts markers in code, so 500 lines such as `char *a;` without a blank line are plain text; needs a limit in
+ * the parser
+ */
+private fun mayOverflow(text: CharSequence, from: Int = 0): Boolean {
+    var markers = 0
+    var opener: String? = null
+    var isBlankLine = false
+    var i = from
+    while (i < text.length) {
+        val char = text[i]
+        val start = i++
+        if (char != '\n' && char !in " \t\r") isBlankLine = false
+        when (char) {
+            '\n' -> {
+                if (isBlankLine) {
+                    markers = 0
+                    opener = null
+                }
+                isBlankLine = true
+            }
+
+            '*', '_', '~' -> {
+                while (i < text.length && text[i] == char) i++
+                val before = text.getOrNull(start - 1) ?: ' '
+                val after = text.getOrNull(i) ?: ' '
+                if (before.isWhitespace() && after.isWhitespace()) continue
+                if (char == '_' && before.isLetterOrDigit() && after.isLetterOrDigit()) continue
+                val marker = text.substring(start, i)
+                // `***a***` is two elements
+                val elements = (marker.length + 1) / 2
+                if (marker == opener && !before.isWhitespace()) {
+                    markers -= elements
+                    opener = null
+                } else {
+                    markers += elements
+                    opener = marker.takeIf { !before.isLetterOrDigit() && before != '\\' && after.isLetterOrDigit() }
+                }
+            }
+
+            '!' -> if (text.getOrNull(i) == '[') markers++
+            // What follows may not be a marker, so it can't close the element
+            '\\', '`', '<', '[', ']' -> opener = null
+        }
+        if (markers > 500) return true
+    }
+    return false
+}
+
+private fun plainSource(content: String) =
+    MarkdownNode.Paragraph(0, content.length, listOf(MarkdownNode.Text(0, content.length, content)))
 
 private class Source(content: String = "") {
     val text = StringBuilder()
@@ -297,6 +365,9 @@ private class NodeConverter(
     private fun inlines(nodes: List<Node>, start: Int, end: Int, inTable: Boolean = false): List<Inline> {
         position = start
         inlineEnd = end
+        // Checked without recursion, which could overflow the stack before it gets to the limit. The last level is only text.
+        val levels = generateSequence(nodes) { level -> level.flatMap { (it as? ContainerNode)?.children.orEmpty() }.ifEmpty { null } }
+        if (levels.drop(MAX_NESTING_DEPTH + 1).any()) return listOf(MarkdownNode.Text(start, end, text.substring(start, end)))
         return inlines(nodes, inTable)
     }
 

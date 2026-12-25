@@ -4,6 +4,7 @@ import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
 import com.mikepenz.markdown.parser.MarkdownNode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class CommonmarkMarkdownEngineTest {
     private val engine = CommonmarkMarkdownEngine()
@@ -43,5 +44,16 @@ class CommonmarkMarkdownEngineTest {
     @Test
     fun highlights() {
         listOf("a ==b *c*== d", "=a= ===b=== == c == ==d=e==").forEach { assertEquals(JetBrainsMarkdownEngine().parse(it), engine.parse(it)) }
+    }
+
+    @Test
+    fun deepNestingIsShownAsSource() {
+        listOf("*a ~~b ".repeat(30) + "x" + " b~~ a*".repeat(30), "**a ".repeat(51) + "x" + " a**".repeat(51)).forEach {
+            assertEquals(JetBrainsMarkdownEngine().parse(it), engine.parse(it))
+        }
+        val nested = "*a ~~b ".repeat(5000) + "x" + " b~~ a*".repeat(5000)
+        val levels = generateSequence<List<MarkdownNode>>(engine.parse(nested).children) { nodes -> nodes.flatMap { it.children }.ifEmpty { null } }
+        // The paragraph, 51 styles and the text in them
+        assertTrue(levels.count() <= 53)
     }
 }
