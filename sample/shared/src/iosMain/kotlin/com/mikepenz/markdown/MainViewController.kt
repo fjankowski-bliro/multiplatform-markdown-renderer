@@ -5,10 +5,13 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.mikepenz.aboutlibraries.ui.compose.produceLibraries
 import com.mikepenz.markdown.sample.App
 import com.mikepenz.markdown.sample.shared.resources.Res
+import com.mikepenz.markdown.swiftmarkdown.SwiftMarkdownEngine
+
+private val engines = mapOf("swift-markdown" to SwiftMarkdownEngine())
 
 fun MainViewController() = ComposeUIViewController {
     val libraries by produceLibraries {
         Res.readBytes("files/aboutlibraries.json").decodeToString()
     }
-    App(libraries = libraries)
+    App(libraries = libraries, platformEngines = engines)
 }

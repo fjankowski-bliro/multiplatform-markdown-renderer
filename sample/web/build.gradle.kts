@@ -21,6 +21,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":sample:shared"))
+            implementation(projects.multiplatformMarkdownRendererMicromark)
             implementation(baseLibs.jetbrains.compose.foundation)
             implementation(baseLibs.jetbrains.compose.components.resources)
         }

@@ -1,0 +1,17 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, macosArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.mikepenz:multiplatform-markdown-renderer-swift-markdown>
+final class com.mikepenz.markdown.swiftmarkdown/SwiftMarkdownEngine : com.mikepenz.markdown.parser/MarkdownEngine { // com.mikepenz.markdown.swiftmarkdown/SwiftMarkdownEngine|null[0]
+    constructor <init>() // com.mikepenz.markdown.swiftmarkdown/SwiftMarkdownEngine.<init>|<init>(){}[0]
+
+    final fun parse(kotlin/String): com.mikepenz.markdown.parser/MarkdownNode.Document // com.mikepenz.markdown.swiftmarkdown/SwiftMarkdownEngine.parse|parse(kotlin.String){}[0]
+}
+
+final val com.mikepenz.markdown.swiftmarkdown/com_mikepenz_markdown_swiftmarkdown_SwiftMarkdownEngine$stableprop // com.mikepenz.markdown.swiftmarkdown/com_mikepenz_markdown_swiftmarkdown_SwiftMarkdownEngine$stableprop|#static{}com_mikepenz_markdown_swiftmarkdown_SwiftMarkdownEngine$stableprop[0]
+
+final fun com.mikepenz.markdown.swiftmarkdown/com_mikepenz_markdown_swiftmarkdown_SwiftMarkdownEngine$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.swiftmarkdown/com_mikepenz_markdown_swiftmarkdown_SwiftMarkdownEngine$stableprop_getter|com_mikepenz_markdown_swiftmarkdown_SwiftMarkdownEngine$stableprop_getter(){}[0]

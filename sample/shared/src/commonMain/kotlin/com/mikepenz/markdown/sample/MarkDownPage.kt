@@ -40,6 +40,8 @@ import com.mikepenz.markdown.model.markdownAnnotatorConfig
 import com.mikepenz.markdown.model.markdownExtendedSpans
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.mikepenz.markdown.model.rememberStreamingMarkdownState
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownEngine
 import com.mikepenz.markdown.parser.MarkdownNode
 import com.mikepenz.markdown.sample.shared.resources.Res
 import dev.snipme.highlights.Highlights
@@ -54,6 +56,7 @@ import kotlin.time.measureTime
 internal fun MarkDownPage(
     modifier: Modifier = Modifier,
     file: String = "files/sample.md",
+    engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
 ) {
     val isDarkTheme = isSystemInDarkTheme()
     val highlightsBuilder = remember(isDarkTheme) {
@@ -62,7 +65,7 @@ internal fun MarkDownPage(
 
     SelectionContainer {
         Markdown(
-            markdownState = rememberMarkdownState(file) {
+            markdownState = rememberMarkdownState(file, engine = engine) {
                 Res.readBytes(file).decodeToString()
             },
             components = markdownComponents(
@@ -116,6 +119,7 @@ internal fun MarkDownPage(
 internal fun StreamingMarkDownPage(
     modifier: Modifier = Modifier,
     file: String = "files/sample.md",
+    engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
 ) {
     val isDarkTheme = isSystemInDarkTheme()
     val highlightsBuilder = remember(isDarkTheme) {
@@ -136,7 +140,7 @@ internal fun StreamingMarkDownPage(
             }
         }
     }
-    val streamingMarkdownState = rememberStreamingMarkdownState()
+    val streamingMarkdownState = rememberStreamingMarkdownState(engine = engine)
     val snapshot by streamingMarkdownState.snapshot.collectAsState()
     val links by streamingMarkdownState.links.collectAsState()
     val components = remember(highlightsBuilder, renderStats) {

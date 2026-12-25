@@ -27,6 +27,7 @@ kotlin {
             api(projects.multiplatformMarkdownRendererM3)
             api(projects.multiplatformMarkdownRendererCoil3)
             api(projects.multiplatformMarkdownRendererCode)
+            api(projects.multiplatformMarkdownRendererHuarangmeng)
 
             implementation(baseLibs.jetbrains.compose.foundation)
             implementation(baseLibs.jetbrains.compose.ui)
@@ -45,6 +46,7 @@ kotlin {
         }
 
         iosMain.dependencies {
+            implementation(projects.multiplatformMarkdownRendererSwiftMarkdown)
             implementation(libs.ktor.client.darwin)
         }
     }

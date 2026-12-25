@@ -1,0 +1,23 @@
+language = Objective-C
+staticLibraries = libSwiftMarkdownBridge.a
+linkerOpts = -L/usr/lib/swift
+---
+#import <Foundation/Foundation.h>
+
+// The classes in swift/Sources/SwiftMarkdownBridge/Bridge.swift
+NS_ASSUME_NONNULL_BEGIN
+
+@interface MDRNode : NSObject
+@property (nonatomic, readonly, copy) NSString *type;
+@property (nonatomic, readonly) NSInteger start;
+@property (nonatomic, readonly) NSInteger end;
+@property (nonatomic, readonly, copy, nullable) NSString *text;
+@property (nonatomic, readonly) NSInteger number;
+@property (nonatomic, readonly, copy) NSArray<MDRNode *> *children;
+@end
+
+@interface MDRParser : NSObject
++ (MDRNode *)parse:(NSString *)content maxDepth:(NSInteger)maxDepth;
+@end
+
+NS_ASSUME_NONNULL_END

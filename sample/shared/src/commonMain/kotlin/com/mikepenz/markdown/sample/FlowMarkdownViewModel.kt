@@ -2,6 +2,8 @@ package com.mikepenz.markdown.sample
 
 import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.model.asMarkdownState
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,7 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class FlowMarkdownViewModel {
+class FlowMarkdownViewModel(private val engine: MarkdownEngine = JetBrainsMarkdownEngine()) {
     private val viewModelScope = CoroutineScope(Dispatchers.Main)
 
     private val _markdownContent = MutableStateFlow(generateMarkdownContent(0))
@@ -37,7 +39,7 @@ class FlowMarkdownViewModel {
     // Uses flatMapLatest to react to retainState changes
     val markdownState: StateFlow<State> = _retainState
         .flatMapLatest { retain ->
-            _markdownContent.asMarkdownState(retainState = retain)
+            _markdownContent.asMarkdownState(retainState = retain, engine = engine)
         }
         .stateIn(
             scope = viewModelScope,

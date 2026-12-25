@@ -1,0 +1,18 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, macosArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.mikepenz:multiplatform-markdown-renderer-huarangmeng>
+final class com.mikepenz.markdown.huarangmeng/HuarangmengMarkdownEngine : com.mikepenz.markdown.parser/MarkdownEngine { // com.mikepenz.markdown.huarangmeng/HuarangmengMarkdownEngine|null[0]
+    constructor <init>() // com.mikepenz.markdown.huarangmeng/HuarangmengMarkdownEngine.<init>|<init>(){}[0]
+
+    final fun openStream(): com.mikepenz.markdown.parser/MarkdownStream // com.mikepenz.markdown.huarangmeng/HuarangmengMarkdownEngine.openStream|openStream(){}[0]
+    final fun parse(kotlin/String): com.mikepenz.markdown.parser/MarkdownNode.Document // com.mikepenz.markdown.huarangmeng/HuarangmengMarkdownEngine.parse|parse(kotlin.String){}[0]
+}
+
+final val com.mikepenz.markdown.huarangmeng/com_mikepenz_markdown_huarangmeng_HuarangmengMarkdownEngine$stableprop // com.mikepenz.markdown.huarangmeng/com_mikepenz_markdown_huarangmeng_HuarangmengMarkdownEngine$stableprop|#static{}com_mikepenz_markdown_huarangmeng_HuarangmengMarkdownEngine$stableprop[0]
+
+final fun com.mikepenz.markdown.huarangmeng/com_mikepenz_markdown_huarangmeng_HuarangmengMarkdownEngine$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.huarangmeng/com_mikepenz_markdown_huarangmeng_HuarangmengMarkdownEngine$stableprop_getter|com_mikepenz_markdown_huarangmeng_HuarangmengMarkdownEngine$stableprop_getter(){}[0]

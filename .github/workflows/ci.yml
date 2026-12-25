@@ -57,6 +57,10 @@ jobs:
           ./gradlew multiplatform-markdown-renderer-coil2:publishAllPublicationsToMavenCentralRepository --no-daemon --no-configure-on-demand --no-parallel
           ./gradlew multiplatform-markdown-renderer-coil3:publishAllPublicationsToMavenCentralRepository --no-daemon --no-configure-on-demand --no-parallel
           ./gradlew multiplatform-markdown-renderer-code:publishAllPublicationsToMavenCentralRepository --no-daemon --no-configure-on-demand --no-parallel
+          ./gradlew multiplatform-markdown-renderer-commonmark-java:publishAllPublicationsToMavenCentralRepository --no-daemon --no-configure-on-demand --no-parallel
+          ./gradlew multiplatform-markdown-renderer-huarangmeng:publishAllPublicationsToMavenCentralRepository --no-daemon --no-configure-on-demand --no-parallel
+          ./gradlew multiplatform-markdown-renderer-micromark:publishAllPublicationsToMavenCentralRepository --no-daemon --no-configure-on-demand --no-parallel
+          ./gradlew multiplatform-markdown-renderer-swift-markdown:publishAllPublicationsToMavenCentralRepository --no-daemon --no-configure-on-demand --no-parallel
 
   build:
     name: Build

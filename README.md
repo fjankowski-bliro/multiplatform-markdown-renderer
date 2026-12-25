@@ -517,7 +517,56 @@ val engine = remember { JetBrainsMarkdownEngine(CommonMarkFlavourDescriptor()) }
 Markdown(content, engine = engine)
 ```
 
-To use a different parser, implement `MarkdownEngine`, which turns text into `MarkdownNode`s.
+There are also optional modules with engines for other parsers:
+
+| Module | Engine | Parser |
+|---|---|---|
+| `multiplatform-markdown-renderer-commonmark` | `CommonmarkMarkdownEngine` | [commonmark-kotlin](https://github.com/fjankowski-bliro/commonmark-kotlin) |
+| `multiplatform-markdown-renderer-commonmark-java` | `CommonmarkJavaMarkdownEngine` | [commonmark-java](https://github.com/commonmark/commonmark-java) |
+| `multiplatform-markdown-renderer-huarangmeng` | `HuarangmengMarkdownEngine` | [huarangmeng/Markdown](https://github.com/huarangmeng/Markdown) |
+| `multiplatform-markdown-renderer-micromark` | `MicromarkMarkdownEngine` | [micromark](https://github.com/micromark/micromark) |
+| `multiplatform-markdown-renderer-swift-markdown` | `SwiftMarkdownEngine` | [swift-markdown](https://github.com/swiftlang/swift-markdown) |
+
+| | JetBrains (default) | commonmark | commonmark-java | huarangmeng | micromark | swift-markdown |
+|---|---|---|---|---|---|---|
+| Android, Desktop | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| iOS, macOS | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
+| Web (JS, Wasm) | ✅ | ✅ | ❌ | ✅ | ✅ in the browser | ❌ |
+| Tables, task lists, `~~strikethrough~~`, alerts | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Links without markup, such as `https://a.b` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| `==highlight==` | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Formulas, such as `$x$` | ✅ | ✅ also `\(x\)` and `\[x\]` | ❌ | ❌ | ❌ | ❌ |
+| Custom `ReferenceLinkHandler` | Changes and adds links | Changes and adds links | Changes and adds links | No effect | Changes links | No effect |
+| Streaming | Incremental | Parses everything again | Parses everything again | Incremental | Parses everything again | Parses everything again |
+| Time per chunk after 50,000 characters | 0.02 ms | 4 ms | 3 ms | 0.2 ms | 44 ms | 27 ms |
+
+❌ for an element means that it is shown as plain text. Formulas are shown as written, use a `MarkdownAnnotator` to render
+`MarkdownNode.Math`. The times are only for parsing and only a rough comparison: `micromark` was measured in Chrome with a
+development build, `swift-markdown` natively on macOS, and the others on the JVM of the same computer.
+
+To stream long texts, use the default engine or `HuarangmengMarkdownEngine`, which also shows unfinished `**bold` as bold.
+
+The sample app has a menu to compare the engines.
+
+```kotlin
+implementation("com.mikepenz:multiplatform-markdown-renderer-huarangmeng:${version}")
+```
+
+```kotlin
+val engine = remember { HuarangmengMarkdownEngine() }
+Markdown(content, engine = engine)
+```
+
+Some modules have requirements of their own:
+
+- **commonmark** is based on a library in GitHub Packages, which requires a login even for public packages. To build or use the
+  module, set `gpr.user` and `gpr.key` (a token with the `read:packages` scope) in `~/.gradle/gradle.properties`. Projects that
+  use the module also need the repository `https://maven.pkg.github.com/fjankowski-bliro/commonmark-kotlin`.
+- **commonmark-java** can't be in the same app as **commonmark**, as both parsers have classes with the same names.
+- **swift-markdown** contains the compiled parser, so apps need nothing but the Gradle dependency. It can't be in the same app as
+  another copy of swift-markdown or cmark-gfm. Building the module itself requires Xcode, and the first build takes some minutes.
+
+To use any other parser, implement `MarkdownEngine`, which turns text into `MarkdownNode`s.
 
 ### Table Support
 

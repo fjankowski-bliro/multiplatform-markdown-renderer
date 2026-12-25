@@ -1,0 +1,17 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, macosArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.mikepenz:multiplatform-markdown-renderer-commonmark>
+final class com.mikepenz.markdown.commonmark/CommonmarkMarkdownEngine : com.mikepenz.markdown.parser/MarkdownEngine { // com.mikepenz.markdown.commonmark/CommonmarkMarkdownEngine|null[0]
+    constructor <init>() // com.mikepenz.markdown.commonmark/CommonmarkMarkdownEngine.<init>|<init>(){}[0]
+
+    final fun parse(kotlin/String): com.mikepenz.markdown.parser/MarkdownNode.Document // com.mikepenz.markdown.commonmark/CommonmarkMarkdownEngine.parse|parse(kotlin.String){}[0]
+}
+
+final val com.mikepenz.markdown.commonmark/com_mikepenz_markdown_commonmark_CommonmarkMarkdownEngine$stableprop // com.mikepenz.markdown.commonmark/com_mikepenz_markdown_commonmark_CommonmarkMarkdownEngine$stableprop|#static{}com_mikepenz_markdown_commonmark_CommonmarkMarkdownEngine$stableprop[0]
+
+final fun com.mikepenz.markdown.commonmark/com_mikepenz_markdown_commonmark_CommonmarkMarkdownEngine$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.commonmark/com_mikepenz_markdown_commonmark_CommonmarkMarkdownEngine$stableprop_getter|com_mikepenz_markdown_commonmark_CommonmarkMarkdownEngine$stableprop_getter(){}[0]

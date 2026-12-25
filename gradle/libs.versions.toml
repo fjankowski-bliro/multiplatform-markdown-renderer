@@ -5,6 +5,9 @@ androidx-test-runner = "1.7.0"
 androidx-test-extJunit = "1.3.0"
 coil = "3.7.0"
 coil2 = "2.7.0"
+commonmark = "0.33.0-1"
+commonmark-java = "0.33.0"
+huarangmeng = "1.8.1"
 markdown = "0.7.18"
 ktor = "3.6.2"
 highlights = "1.2.0"
@@ -18,6 +21,20 @@ coil-core = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-svg = { module = "io.coil-kt.coil3:coil-svg", version.ref = "coil" }
 coil-network-ktor = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
 coil2-core = { module = "io.coil-kt:coil-compose", version.ref = "coil2" }
+commonmark-core = { module = "io.github.fjankowski-bliro:commonmark", version.ref = "commonmark" }
+commonmark-alerts = { module = "io.github.fjankowski-bliro:commonmark-ext-gfm-alerts", version.ref = "commonmark" }
+commonmark-autolink = { module = "io.github.fjankowski-bliro:commonmark-ext-autolink", version.ref = "commonmark" }
+commonmark-latex = { module = "io.github.fjankowski-bliro:commonmark-ext-latex", version.ref = "commonmark" }
+commonmark-strikethrough = { module = "io.github.fjankowski-bliro:commonmark-ext-gfm-strikethrough", version.ref = "commonmark" }
+commonmark-tables = { module = "io.github.fjankowski-bliro:commonmark-ext-gfm-tables", version.ref = "commonmark" }
+commonmark-tasks = { module = "io.github.fjankowski-bliro:commonmark-ext-task-list-items", version.ref = "commonmark" }
+commonmark-java-core = { module = "org.commonmark:commonmark", version.ref = "commonmark-java" }
+commonmark-java-alerts = { module = "org.commonmark:commonmark-ext-gfm-alerts", version.ref = "commonmark-java" }
+commonmark-java-autolink = { module = "org.commonmark:commonmark-ext-autolink", version.ref = "commonmark-java" }
+commonmark-java-strikethrough = { module = "org.commonmark:commonmark-ext-gfm-strikethrough", version.ref = "commonmark-java" }
+commonmark-java-tables = { module = "org.commonmark:commonmark-ext-gfm-tables", version.ref = "commonmark-java" }
+commonmark-java-tasks = { module = "org.commonmark:commonmark-ext-task-list-items", version.ref = "commonmark-java" }
+huarangmeng-parser = { module = "io.github.huarangmeng:markdown-parser", version.ref = "huarangmeng" }
 markdown = { module = "org.jetbrains:markdown", version.ref = "markdown" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
