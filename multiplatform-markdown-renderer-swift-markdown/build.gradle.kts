@@ -69,6 +69,11 @@ abstract class SwiftBuild : DefaultTask() {
     }
 }
 
+// The published library contains the compiled parser, whose licenses require their texts to be included
+tasks.withType<Zip>().configureEach {
+    if (name.endsWith("Cinterop-SwiftMarkdownBridgeKlib")) from("swift/licenses") { into("licenses") }
+}
+
 kotlin {
     targets.withType<KotlinNativeTarget>().configureEach {
         // The oldest systems that Kotlin supports
