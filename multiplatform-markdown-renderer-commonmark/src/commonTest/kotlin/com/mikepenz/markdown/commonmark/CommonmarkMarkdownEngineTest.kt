@@ -35,6 +35,12 @@ class CommonmarkMarkdownEngineTest {
     }
 
     @Test
+    fun lineBreakAtTheStart() {
+        val children = listOf(MarkdownNode.HardBreak(3, 4), MarkdownNode.Text(5, 6, "b"))
+        assertEquals(MarkdownNode.Paragraph(3, 6, children), engine.parse("a\n\n\\\nb").children.last())
+    }
+
+    @Test
     fun referencesAreNotResolved() {
         listOf("[c][d] [e][] [f] ![k][l] [n\\*][o&amp;]\n\n[d]: u", "- [x] [a]").forEach {
             assertEquals(JetBrainsMarkdownEngine().parse(it), engine.parse(it))

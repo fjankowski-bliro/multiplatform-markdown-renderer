@@ -519,17 +519,32 @@ Markdown(content, engine = engine)
 
 There are also optional modules with engines for other parsers:
 
-| Module | Engine | Platforms | Streaming | Not supported |
-|---|---|---|---|---|
-| `multiplatform-markdown-renderer-commonmark` | `CommonmarkMarkdownEngine`, uses [commonmark-kotlin](https://github.com/fjankowski-bliro/commonmark-kotlin) | All | Parses everything again | |
-| `multiplatform-markdown-renderer-huarangmeng` | `HuarangmengMarkdownEngine`, uses [huarangmeng/Markdown](https://github.com/huarangmeng/Markdown) | All | Incremental, shows unfinished `**bold` as bold | `==x==`, `$x$`, links from a custom `ReferenceLinkHandler` |
-| `multiplatform-markdown-renderer-micromark` | `MicromarkMarkdownEngine`, uses [micromark](https://github.com/micromark/micromark) | JS and Wasm in the browser | Parses everything again | `==x==`, `$x$`, new links from a custom `ReferenceLinkHandler` |
+| Module | Engine | Parser |
+|---|---|---|
+| `multiplatform-markdown-renderer-commonmark` | `CommonmarkMarkdownEngine` | [commonmark-kotlin](https://github.com/fjankowski-bliro/commonmark-kotlin) |
+| `multiplatform-markdown-renderer-commonmark-java` | `CommonmarkJavaMarkdownEngine` | [commonmark-java](https://github.com/commonmark/commonmark-java) |
+| `multiplatform-markdown-renderer-huarangmeng` | `HuarangmengMarkdownEngine` | [huarangmeng/Markdown](https://github.com/huarangmeng/Markdown) |
+| `multiplatform-markdown-renderer-micromark` | `MicromarkMarkdownEngine` | [micromark](https://github.com/micromark/micromark) |
+| `multiplatform-markdown-renderer-swift-markdown` | `SwiftMarkdownEngine` | [swift-markdown](https://github.com/swiftlang/swift-markdown) |
 
-`CommonmarkMarkdownEngine` also recognizes formulas written as `\(x\)` and `\[x\]`, which are escaped brackets for the other engines. Formulas are
-shown as written, use a `MarkdownAnnotator` to render `MarkdownNode.Math`.
+| | JetBrains (default) | commonmark | commonmark-java | huarangmeng | micromark | swift-markdown |
+|---|---|---|---|---|---|---|
+| Android, Desktop | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| iOS, macOS | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
+| Web (JS, Wasm) | ✅ | ✅ | ❌ | ✅ | ✅ in the browser | ❌ |
+| Tables, task lists, `~~strikethrough~~`, alerts | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Links without markup, such as `https://a.b` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| `==highlight==` | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Formulas, such as `$x$` | ✅ | ✅ also `\(x\)` and `\[x\]` | ❌ | ❌ | ❌ | ❌ |
+| Custom `ReferenceLinkHandler` | Changes and adds links | Changes and adds links | Changes and adds links | No effect | Changes links | No effect |
+| Streaming | Incremental | Parses everything again | Parses everything again | Incremental | Parses everything again | Parses everything again |
+| Time per chunk after 50,000 characters | 0.02 ms | 4 ms | 3 ms | 0.2 ms | 44 ms | 27 ms |
 
-To stream long texts, use the default engine or `HuarangmengMarkdownEngine`. The time for each chunk grows with the length of the
-text for engines that parse everything again, most of all for `MicromarkMarkdownEngine`.
+❌ for an element means that it is shown as plain text. Formulas are shown as written, use a `MarkdownAnnotator` to render
+`MarkdownNode.Math`. The times are only for parsing and only a rough comparison: `micromark` was measured in Chrome with a
+development build, `swift-markdown` natively on macOS, and the others on the JVM of the same computer.
+
+To stream long texts, use the default engine or `HuarangmengMarkdownEngine`, which also shows unfinished `**bold` as bold.
 
 The sample app has a menu to compare the engines.
 
@@ -542,9 +557,14 @@ val engine = remember { HuarangmengMarkdownEngine() }
 Markdown(content, engine = engine)
 ```
 
-commonmark-kotlin is on GitHub Packages, which requires a login even for public packages. To build or use its module, set
-`gpr.user` and `gpr.key` (a token with the `read:packages` scope) in `~/.gradle/gradle.properties`. Projects that use the
-module also need the repository `https://maven.pkg.github.com/fjankowski-bliro/commonmark-kotlin`.
+Some modules have requirements of their own:
+
+- **commonmark** is based on a library in GitHub Packages, which requires a login even for public packages. To build or use the
+  module, set `gpr.user` and `gpr.key` (a token with the `read:packages` scope) in `~/.gradle/gradle.properties`. Projects that
+  use the module also need the repository `https://maven.pkg.github.com/fjankowski-bliro/commonmark-kotlin`.
+- **commonmark-java** can't be in the same app as **commonmark**, as both parsers have classes with the same names.
+- **swift-markdown** contains the compiled parser, so apps need nothing but the Gradle dependency. It can't be in the same app as
+  another copy of swift-markdown or cmark-gfm. Building the module itself requires Xcode, and the first build takes some minutes.
 
 To use any other parser, implement `MarkdownEngine`, which turns text into `MarkdownNode`s.
 

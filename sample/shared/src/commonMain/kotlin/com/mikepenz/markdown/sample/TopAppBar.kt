@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mikepenz.markdown.sample.icon.Github
 import com.mikepenz.markdown.sample.icon.OpenSourceInitiative
@@ -34,7 +35,7 @@ internal fun TopAppBar(
 ) {
     val uriHandler = LocalUriHandler.current
     TopAppBar(
-        title = { Text("Markdown") },
+        title = { Text("Markdown", maxLines = 1, overflow = TextOverflow.Ellipsis) },
         actions = {
             Box {
                 var expanded by remember { mutableStateOf(false) }

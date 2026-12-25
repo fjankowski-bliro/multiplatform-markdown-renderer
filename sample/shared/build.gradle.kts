@@ -46,6 +46,7 @@ kotlin {
         }
 
         iosMain.dependencies {
+            implementation(projects.multiplatformMarkdownRendererSwiftMarkdown)
             implementation(libs.ktor.client.darwin)
         }
     }

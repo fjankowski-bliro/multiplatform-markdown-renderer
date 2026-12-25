@@ -6,7 +6,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.util.withContext
+import com.mikepenz.markdown.commonmarkjava.CommonmarkJavaMarkdownEngine
 import com.mikepenz.markdown.sample.App
+
+private val engines = mapOf("commonmark-java" to CommonmarkJavaMarkdownEngine())
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -14,7 +17,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            App(libraries = Libs.Builder().withContext(this).build())
+            App(libraries = Libs.Builder().withContext(this).build(), platformEngines = engines)
         }
     }
 }

@@ -42,8 +42,10 @@ repository.
 | `multiplatform-markdown-renderer-coil3` | Coil 3 image loading integration         |
 | `multiplatform-markdown-renderer-code`  | Syntax highlighting via Highlights       |
 | `multiplatform-markdown-renderer-commonmark`  | Optional engine: commonmark-kotlin (only included if `gpr.key` is set) |
+| `multiplatform-markdown-renderer-commonmark-java` | Optional engine: commonmark-java (Android, JVM) |
 | `multiplatform-markdown-renderer-huarangmeng` | Optional engine: huarangmeng/Markdown    |
 | `multiplatform-markdown-renderer-micromark`   | Optional engine: micromark (JS, Wasm)    |
+| `multiplatform-markdown-renderer-swift-markdown` | Optional engine: swift-markdown (iOS, macOS), compiled by the `swiftBuild*` tasks |
 | `sample/shared`                         | KMP sample code shared across platforms  |
 | `sample/android`                        | Android sample + Paparazzi tests         |
 | `sample/desktop`                        | Desktop (JVM) sample                     |

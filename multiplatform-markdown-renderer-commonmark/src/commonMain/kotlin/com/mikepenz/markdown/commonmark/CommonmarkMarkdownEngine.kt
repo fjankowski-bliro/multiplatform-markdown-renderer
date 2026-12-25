@@ -297,7 +297,7 @@ private class CommonmarkNodeConverter(private val source: String) {
         }
 
         // Line breaks have no position, so look for them after what precedes them
-        var position = -1
+        var position = if (parent.sourceSpans.isEmpty()) 0 else parent.start
         parent.children().forEach { node ->
             when (node) {
                 is SoftLineBreak -> {

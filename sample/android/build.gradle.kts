@@ -18,6 +18,7 @@ android {
 
 dependencies {
     implementation(project(":sample:shared"))
+    implementation(projects.multiplatformMarkdownRendererCommonmarkJava)
     implementation(baseLibs.androidx.compose.foundation)
     implementation(baseLibs.androidx.compose.material)
     implementation(baseLibs.androidx.compose.material3)
