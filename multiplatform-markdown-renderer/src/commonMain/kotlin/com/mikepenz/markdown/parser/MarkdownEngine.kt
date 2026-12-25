@@ -18,8 +18,17 @@ interface MarkdownEngine {
      */
     fun parse(content: String): MarkdownNode.Document
 
-    /** Starts a new, empty document that grows through [MarkdownStream.append]. */
-    fun openStream(): MarkdownStream
+    /**
+     * Starts a new, empty document that grows through [MarkdownStream.append].
+     *
+     * By default, every chunk parses the whole text again. Override this if the parser can continue where it stopped.
+     */
+    fun openStream(): MarkdownStream = object : MarkdownStream {
+        private val content = StringBuilder()
+
+        override fun append(chunk: String) =
+            MarkdownStream.Snapshot(stable = emptyList(), tail = parse(content.append(chunk).toString()).children)
+    }
 }
 
 /**
@@ -28,7 +37,7 @@ interface MarkdownEngine {
  * Calls to [append] never overlap, implementations don't need to synchronize.
  */
 interface MarkdownStream {
-    /** Adds [chunk] to the end of the document. A chunk may end anywhere, even in the middle of a word or marker. */
+    /** Adds [chunk] to the end of the document. A chunk may end anywhere, even in the middle of a word, marker or emoji. */
     fun append(chunk: String): Snapshot
 
     /**

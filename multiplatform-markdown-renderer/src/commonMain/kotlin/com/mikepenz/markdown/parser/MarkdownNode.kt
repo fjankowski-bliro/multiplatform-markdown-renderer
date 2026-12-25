@@ -201,6 +201,7 @@ sealed interface MarkdownNode {
      * Neighboring texts should be merged into one node.
      *
      * @param text Without spaces at the start of a line, or at the start and end of a paragraph, heading or table cell.
+     *   Several spaces in a row are one space.
      */
     @Immutable
     data class Text(
@@ -321,7 +322,8 @@ sealed interface LinkTarget {
      * A reference such as `[label]`, for the `ReferenceLinkHandler` to look up. The [label] has no brackets, and keeps its
      * entities.
      *
-     * Engines don't look references up themselves, as the handler may know labels the document doesn't define.
+     * Engines should not look references up themselves, as the handler may know labels the document doesn't define. If a
+     * parser always does, use a [Url] for those it found, and [MarkdownNode.Text] for all others.
      */
     @Immutable
     data class Reference(val label: String) : LinkTarget

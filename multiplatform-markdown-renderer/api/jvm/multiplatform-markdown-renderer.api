@@ -1041,8 +1041,12 @@ public final class com/mikepenz/markdown/parser/LinkTarget$Url : com/mikepenz/ma
 }
 
 public abstract interface class com/mikepenz/markdown/parser/MarkdownEngine {
-	public abstract fun openStream ()Lcom/mikepenz/markdown/parser/MarkdownStream;
+	public fun openStream ()Lcom/mikepenz/markdown/parser/MarkdownStream;
 	public abstract fun parse (Ljava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownNode$Document;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownEngine$DefaultImpls {
+	public static fun openStream (Lcom/mikepenz/markdown/parser/MarkdownEngine;)Lcom/mikepenz/markdown/parser/MarkdownStream;
 }
 
 public abstract interface class com/mikepenz/markdown/parser/MarkdownNode {

@@ -360,8 +360,8 @@ abstract interface com.mikepenz.markdown.model/StreamingMarkdownState { // com.m
 }
 
 abstract interface com.mikepenz.markdown.parser/MarkdownEngine { // com.mikepenz.markdown.parser/MarkdownEngine|null[0]
-    abstract fun openStream(): com.mikepenz.markdown.parser/MarkdownStream // com.mikepenz.markdown.parser/MarkdownEngine.openStream|openStream(){}[0]
     abstract fun parse(kotlin/String): com.mikepenz.markdown.parser/MarkdownNode.Document // com.mikepenz.markdown.parser/MarkdownEngine.parse|parse(kotlin.String){}[0]
+    open fun openStream(): com.mikepenz.markdown.parser/MarkdownStream // com.mikepenz.markdown.parser/MarkdownEngine.openStream|openStream(){}[0]
 }
 
 abstract interface com.mikepenz.markdown.parser/MarkdownStream { // com.mikepenz.markdown.parser/MarkdownStream|null[0]

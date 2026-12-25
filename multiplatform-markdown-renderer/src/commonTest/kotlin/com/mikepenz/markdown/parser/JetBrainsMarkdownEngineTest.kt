@@ -215,4 +215,14 @@ class JetBrainsMarkdownEngineTest {
         }
         assertTrue(stable.isNotEmpty())
     }
+
+    @Test
+    fun streamParsesEverythingAgainByDefault() {
+        val engineWithoutStream = object : MarkdownEngine {
+            override fun parse(content: String) = engine.parse(content)
+        }
+        val stream = engineWithoutStream.openStream()
+        assertEquals(MarkdownStream.Snapshot(emptyList(), blocks("# A\n\n*b")), stream.append("# A\n\n*b"))
+        assertEquals(MarkdownStream.Snapshot(emptyList(), blocks("# A\n\n*b*")), stream.append("*"))
+    }
 }
