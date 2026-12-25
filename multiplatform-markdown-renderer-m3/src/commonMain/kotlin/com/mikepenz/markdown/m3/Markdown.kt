@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.mikepenz.markdown.compose.MarkdownSuccess
 import com.mikepenz.markdown.compose.StreamingMarkdownSuccess
@@ -31,10 +32,8 @@ import com.mikepenz.markdown.model.markdownDimens
 import com.mikepenz.markdown.model.markdownExtendedSpans
 import com.mikepenz.markdown.model.markdownInlineContent
 import com.mikepenz.markdown.model.markdownPadding
-import org.intellij.markdown.flavours.MarkdownFlavourDescriptor
-import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
-import org.intellij.markdown.parser.CancellationToken
-import org.intellij.markdown.parser.MarkdownParser
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownEngine
 
 
 /**
@@ -46,8 +45,7 @@ import org.intellij.markdown.parser.MarkdownParser
  * @param modifier The [Modifier] to apply to the component.
  * @param padding The [MarkdownPadding] to use for padding.
  * @param dimens The [MarkdownDimens] to use for dimensions.
- * @param flavour The [MarkdownFlavourDescriptor] to use for parsing.
- * @param parser The [MarkdownParser] to use for parsing.
+ * @param engine The [MarkdownEngine] to use for parsing.
  * @param imageTransformer The [ImageTransformer] to use for transforming images.
  * @param annotator The [MarkdownAnnotator] to use for annotating links.
  * @param extendedSpans The [MarkdownExtendedSpans] to use for extended spans.
@@ -67,8 +65,7 @@ fun Markdown(
     modifier: Modifier = Modifier.fillMaxSize(),
     padding: MarkdownPadding = markdownPadding(),
     dimens: MarkdownDimens = markdownDimens(),
-    flavour: MarkdownFlavourDescriptor = GFMFlavourDescriptor(),
-    parser: MarkdownParser = MarkdownParser(flavour, cancellationToken = CancellationToken.NonCancellable),
+    engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
     imageTransformer: ImageTransformer = NoOpImageTransformerImpl(),
     annotator: MarkdownAnnotator = markdownAnnotator(),
     extendedSpans: MarkdownExtendedSpans = markdownExtendedSpans(),
@@ -88,8 +85,7 @@ fun Markdown(
     modifier = modifier,
     padding = padding,
     dimens = dimens,
-    flavour = flavour,
-    parser = parser,
+    engine = engine,
     imageTransformer = imageTransformer,
     annotator = annotator,
     extendedSpans = extendedSpans,

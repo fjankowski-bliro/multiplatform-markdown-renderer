@@ -30,12 +30,7 @@ import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.LocalMarkdownPadding
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.elements.material.MarkdownBasicText
-import com.mikepenz.markdown.parser.JetBrainsNodeConverter
 import com.mikepenz.markdown.parser.MarkdownNode
-import org.intellij.markdown.MarkdownTokenTypes
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.ast.findChildOfType
-import org.intellij.markdown.ast.getTextInNode
 
 @Composable
 private fun MarkdownCode(
@@ -72,50 +67,24 @@ private fun String.withoutIndent() = "\n$this\n".replaceIndent()
 
 @Composable
 fun MarkdownCodeFence(
+    content: String,
     node: MarkdownNode.FencedCode,
     style: TextStyle = LocalMarkdownTypography.current.code,
     block: @Composable (String, String?, TextStyle) -> Unit = { code, language, style -> MarkdownCode(code = code, language = language, style = style) },
 ) {
+    // Without a line break after the opening fence there is no code yet, e.g. while streaming
+    if (content.indexOf('\n', node.start) == -1) return
     block(node.code.withoutIndent(), node.info, style)
 }
 
 @Composable
-fun MarkdownCodeFence(
-    content: String,
-    node: ASTNode,
-    style: TextStyle = LocalMarkdownTypography.current.code,
-    block: @Composable (String, String?, TextStyle) -> Unit = { code, language, style -> MarkdownCode(code = code, language = language, style = style) },
-) {
-    // Without a line break after the opening fence there is no code yet, e.g. while streaming
-    if (node.findChildOfType(MarkdownTokenTypes.EOL) == null) return
-    val fence = JetBrainsNodeConverter(content).blocks(listOf(node)).firstOrNull() as? MarkdownNode.FencedCode ?: return
-    MarkdownCodeFence(fence, style, block)
-}
-
-@Composable
 fun MarkdownCodeBlock(
+    content: String,
     node: MarkdownNode.IndentedCode,
     style: TextStyle = LocalMarkdownTypography.current.code,
     block: @Composable (String, String?, TextStyle) -> Unit = { code, language, style -> MarkdownCode(code = code, language = language, style = style) },
 ) {
     block(node.code.withoutIndent(), null, style)
-}
-
-@Composable
-fun MarkdownCodeBlock(
-    content: String,
-    node: ASTNode,
-    style: TextStyle = LocalMarkdownTypography.current.code,
-    block: @Composable (String, String?, TextStyle) -> Unit = { code, language, style -> MarkdownCode(code = code, language = language, style = style) },
-) {
-    val code = JetBrainsNodeConverter(content).blocks(listOf(node)).firstOrNull()
-    if (code is MarkdownNode.IndentedCode) {
-        MarkdownCodeBlock(code, style, block)
-    } else {
-        // Custom components also use this to show the source of other nodes
-        val language = node.findChildOfType(MarkdownTokenTypes.FENCE_LANG)?.getTextInNode(content)?.toString()
-        block(node.getTextInNode(content).toString().replaceIndent(), language, style)
-    }
 }
 
 @Composable

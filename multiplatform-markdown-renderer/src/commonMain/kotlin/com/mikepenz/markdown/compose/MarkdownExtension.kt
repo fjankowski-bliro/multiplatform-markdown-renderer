@@ -5,44 +5,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import com.mikepenz.markdown.compose.components.MarkdownComponent
 import com.mikepenz.markdown.compose.components.MarkdownComponentModel
 import com.mikepenz.markdown.compose.components.MarkdownComponents
-import org.intellij.markdown.MarkdownElementTypes.ATX_1
-import org.intellij.markdown.MarkdownElementTypes.ATX_2
-import org.intellij.markdown.MarkdownElementTypes.ATX_3
-import org.intellij.markdown.MarkdownElementTypes.ATX_4
-import org.intellij.markdown.MarkdownElementTypes.ATX_5
-import org.intellij.markdown.MarkdownElementTypes.ATX_6
-import org.intellij.markdown.MarkdownElementTypes.BLOCK_QUOTE
-import org.intellij.markdown.MarkdownElementTypes.CODE_BLOCK
-import org.intellij.markdown.MarkdownElementTypes.CODE_FENCE
-import org.intellij.markdown.MarkdownElementTypes.IMAGE
-import org.intellij.markdown.MarkdownElementTypes.ORDERED_LIST
-import org.intellij.markdown.MarkdownElementTypes.PARAGRAPH
-import org.intellij.markdown.MarkdownElementTypes.SETEXT_1
-import org.intellij.markdown.MarkdownElementTypes.SETEXT_2
-import org.intellij.markdown.MarkdownElementTypes.UNORDERED_LIST
-import org.intellij.markdown.MarkdownTokenTypes.Companion.EOL
-import org.intellij.markdown.MarkdownTokenTypes.Companion.HORIZONTAL_RULE
-import org.intellij.markdown.MarkdownTokenTypes.Companion.TEXT
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.flavours.gfm.GFMElementTypes.ALERT
-import org.intellij.markdown.flavours.gfm.GFMElementTypes.TABLE
+import com.mikepenz.markdown.parser.MarkdownNode
 
 /**
- * Handles the rendering of a markdown element based on its [ASTNode.type].
+ * Renders a block with the component for its type.
  *
- * This function is responsible for determining the appropriate component to use for rendering
- * It does handle rendering of children recursively.
+ * Blocks without one are rendered through their children, unless there is a [MarkdownComponents.custom] component.
  *
- * @param node The ASTNode representing the markdown element.
+ * @param node The block to render.
  * @param components The [MarkdownComponents] instance containing the components to use.
  * @param content The original markdown content string.
- * @param includeSpacer Whether to include a spacer before rendering the element.
+ * @param includeSpacer Whether to include spacers before the element, one plus another for every line break in the
+ * [content] since the previous element.
  */
 @Composable
 fun MarkdownElement(
-    node: ASTNode,
+    node: MarkdownNode.Block,
     components: MarkdownComponents,
     content: String,
     includeSpacer: Boolean = true,
@@ -50,53 +31,68 @@ fun MarkdownElement(
 
 @Composable
 internal fun MarkdownElementInternal(
-    node: ASTNode,
+    node: MarkdownNode.Block,
     components: MarkdownComponents,
     content: CharSequence,
     includeSpacer: Boolean = true,
 ) {
+    if (includeSpacer) {
+        val lineBreaks = remember(node, content) { content.lineBreaksBefore(node.start) }
+        repeat(1 + lineBreaks) { Spacer(Modifier.height(LocalMarkdownPadding.current.block)) }
+    }
+    when (node) {
+        is MarkdownNode.FencedCode -> components.codeFence.Render(node, content)
+        is MarkdownNode.IndentedCode -> components.codeBlock.Render(node, content)
+        is MarkdownNode.Heading -> components.heading(node).Render(node, content)
+        is MarkdownNode.BlockQuote -> components.blockQuote.Render(node, content)
+        is MarkdownNode.Paragraph -> components.paragraph.Render(node, content)
+        is MarkdownNode.OrderedList -> components.orderedList.Render(node, content)
+        is MarkdownNode.BulletList -> components.unorderedList.Render(node, content)
+        is MarkdownNode.HorizontalRule -> components.horizontalRule.Render(node, content)
+        is MarkdownNode.Table -> components.table.Render(node, content)
+        is MarkdownNode.Alert -> components.alert.Render(node, content)
+        is MarkdownNode.HtmlBlock, is MarkdownNode.LinkDefinition, is MarkdownNode.CustomBlock -> {
+            val custom = components.custom
+            if (custom != null) {
+                custom.Render(node, content)
+            } else {
+                val inlines = node.children.filterIsInstance<MarkdownNode.Inline>()
+                if (inlines.isNotEmpty()) components.paragraph.Render(MarkdownNode.Paragraph(node.start, node.end, inlines), content)
+                node.children.filterIsInstance<MarkdownNode.Block>().forEach { child ->
+                    MarkdownElementInternal(child, components, content, includeSpacer)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <N : MarkdownNode> MarkdownComponent<N>.Render(node: N, content: CharSequence) {
     val typography = LocalMarkdownTypography.current
     val model = remember(node, content, typography) {
         // It's safe to pass `CharSequence` and its `toString` here.
         // Reason: It's guaranteed that even the source `StringBuilder` changes, The render result is not dirty.
         // So it's fine to remember it.
-        MarkdownComponentModel(
-            content = content.toString(),
-            node = node,
-            typography = typography,
-        )
+        MarkdownComponentModel(content = content.toString(), node = node, typography = typography)
     }
-    var handled = true
-    if (includeSpacer) Spacer(Modifier.height(LocalMarkdownPadding.current.block))
-    when (node.type) {
-        TEXT -> components.text(model)
-        EOL -> components.eol(model)
-        CODE_FENCE -> components.codeFence(model)
-        CODE_BLOCK -> components.codeBlock(model)
-        ATX_1 -> components.heading1(model)
-        ATX_2 -> components.heading2(model)
-        ATX_3 -> components.heading3(model)
-        ATX_4 -> components.heading4(model)
-        ATX_5 -> components.heading5(model)
-        ATX_6 -> components.heading6(model)
-        SETEXT_1 -> components.setextHeading1(model)
-        SETEXT_2 -> components.setextHeading2(model)
-        BLOCK_QUOTE -> components.blockQuote(model)
-        PARAGRAPH -> components.paragraph(model)
-        ORDERED_LIST -> components.orderedList(model)
-        UNORDERED_LIST -> components.unorderedList(model)
-        IMAGE -> components.image(model)
-        HORIZONTAL_RULE -> components.horizontalRule(model)
-        TABLE -> components.table(model)
-        ALERT -> components.alert(model)
-        else -> {
-            handled = components.custom?.invoke(node.type, model) != null
-        }
-    }
+    this(model)
+}
 
-    if (!handled) {
-        node.children.forEach { child ->
-            MarkdownElementInternal(child, components, content, includeSpacer)
-        }
+private fun MarkdownComponents.heading(node: MarkdownNode.Heading) = when {
+    node.setext -> if (node.level == 1) setextHeading1 else setextHeading2
+    else -> when (node.level) {
+        1 -> heading1
+        2 -> heading2
+        3 -> heading3
+        4 -> heading4
+        5 -> heading5
+        else -> heading6
     }
+}
+
+private fun CharSequence.lineBreaksBefore(offset: Int): Int {
+    var index = offset
+    var count = 0
+    while (index > 0 && this[index - 1].isWhitespace()) if (this[--index] == '\n') count++
+    return count
 }

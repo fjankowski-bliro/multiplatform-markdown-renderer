@@ -5,28 +5,26 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
-import com.mikepenz.markdown.utils.lookupLinkDefinition
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownNode
+import com.mikepenz.markdown.utils.lookupLinkDefinitions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.flavours.MarkdownFlavourDescriptor
-import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
-import org.intellij.markdown.parser.EmptyStreamingMarkdownFile
-import org.intellij.markdown.parser.StreamingMarkdownFile
 
 @Composable
 fun rememberStreamingMarkdownState(
     lookupLinks: Boolean = true,
-    flavour: MarkdownFlavourDescriptor = remember { GFMFlavourDescriptor() },
+    engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
     referenceLinkHandler: ReferenceLinkHandler = remember { ReferenceLinkHandlerImpl() },
-): StreamingMarkdownState = remember(lookupLinks, flavour, referenceLinkHandler) {
+): StreamingMarkdownState = remember(lookupLinks, engine, referenceLinkHandler) {
     StreamingMarkdownStateImpl(
         lookupLinks = lookupLinks,
-        flavour = flavour,
+        engine = engine,
         referenceLinkHandler = referenceLinkHandler,
     )
 }
@@ -37,12 +35,12 @@ fun rememberStreamingMarkdownState(
 @Composable
 fun Flow<String>.collectAsStreamingMarkdownState(
     lookupLinks: Boolean = true,
-    flavour: MarkdownFlavourDescriptor = remember { GFMFlavourDescriptor() },
+    engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
     referenceLinkHandler: ReferenceLinkHandler = remember { ReferenceLinkHandlerImpl() },
 ): StreamingMarkdownState {
     val markdownState = rememberStreamingMarkdownState(
         lookupLinks = lookupLinks,
-        flavour = flavour,
+        engine = engine,
         referenceLinkHandler = referenceLinkHandler,
     )
 
@@ -78,22 +76,28 @@ interface StreamingMarkdownState {
      */
     suspend fun append(chunk: String): Snapshot
 
+    /**
+     * The blocks of the whole document.
+     *
+     * @param stableAst Blocks that no later chunk can change.
+     * @param unstableAstTail The blocks after them, which may still change.
+     */
     @Immutable
     data class Snapshot(
-        val stableAst: List<ASTNode>,
-        val unstableAstTail: List<ASTNode>,
+        val stableAst: List<MarkdownNode.Block>,
+        val unstableAstTail: List<MarkdownNode.Block>,
     )
 }
 
 @Stable
 internal class StreamingMarkdownStateImpl(
     private val lookupLinks: Boolean,
-    private val flavour: MarkdownFlavourDescriptor,
+    engine: MarkdownEngine,
     override val referenceLinkHandler: ReferenceLinkHandler,
 ) : StreamingMarkdownState {
     internal constructor(input: Input) : this(
         lookupLinks = input.lookupLinks,
-        flavour = input.flavour,
+        engine = input.engine,
         referenceLinkHandler = input.referenceLinkHandler,
     )
 
@@ -105,7 +109,7 @@ internal class StreamingMarkdownStateImpl(
     private val stableLinks = mutableMapOf<String, String?>()
     private var processedStableChildren = 0
     private val appendMutex = Mutex()
-    private val streamingFile: StreamingMarkdownFile = EmptyStreamingMarkdownFile(flavour)
+    private val stream = engine.openStream()
 
     // FIXME: use explicit backing fields with Kotlin 2.4
     override val snapshot: StateFlow<StreamingMarkdownState.Snapshot>
@@ -116,34 +120,32 @@ internal class StreamingMarkdownStateImpl(
 
     override suspend fun append(chunk: String): StreamingMarkdownState.Snapshot = appendMutex.withLock {
         content.append(chunk)
-        streamingFile.append(chunk)
+        val parsed = stream.append(chunk)
 
-        val stableChildren = streamingFile.stableChildren
-        val unstableTail = streamingFile.unstableTail
         if (lookupLinks) {
-            val links = lookupLinks(stableChildren, unstableTail)
+            val links = lookupLinks(parsed.stable, parsed.tail)
             links.forEach { (key, value) -> referenceLinkHandler.store(key, value) }
             linkStateFlow.value = links
         }
         val nextSnapshot = StreamingMarkdownState.Snapshot(
-            stableAst = stableChildren.toList(),
-            unstableAstTail = unstableTail.toList(),
+            stableAst = parsed.stable,
+            unstableAstTail = parsed.tail,
         )
         snapshotStateFlow.value = nextSnapshot
         snapshotStateFlow.value
     }
 
     private fun lookupLinks(
-        stableChildren: List<ASTNode>,
-        unstableTail: List<ASTNode>,
+        stableChildren: List<MarkdownNode.Block>,
+        unstableTail: List<MarkdownNode.Block>,
     ): Map<String, String?> {
         while (processedStableChildren < stableChildren.size) {
-            lookupLinkDefinition(stableLinks, stableChildren[processedStableChildren], content, recursive = true)
+            lookupLinkDefinitions(stableLinks, stableChildren[processedStableChildren], content)
             processedStableChildren += 1
         }
         return stableLinks.toMutableMap().also { links ->
             unstableTail.forEach { node ->
-                lookupLinkDefinition(links, node, content, recursive = true)
+                lookupLinkDefinitions(links, node, content)
             }
         }
     }

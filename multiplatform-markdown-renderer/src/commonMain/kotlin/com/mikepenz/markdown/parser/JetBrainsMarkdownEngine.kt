@@ -6,7 +6,6 @@ import com.mikepenz.markdown.model.MarkdownAlertType
 import com.mikepenz.markdown.parser.MarkdownNode.Block
 import com.mikepenz.markdown.parser.MarkdownNode.Inline
 import com.mikepenz.markdown.utils.EntityConverter
-import com.mikepenz.markdown.utils.innerList
 import org.intellij.markdown.IElementType
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
@@ -76,7 +75,10 @@ private class JetBrainsMarkdownStream(flavour: MarkdownFlavourDescriptor) : Mark
     }
 }
 
-internal class JetBrainsNodeConverter(private val source: CharSequence) {
+/** Without the first and last node, e.g. the brackets of a link. */
+private fun List<ASTNode>.innerList(): List<ASTNode> = subList(1, size - 1)
+
+private class JetBrainsNodeConverter(private val source: CharSequence) {
 
     fun blocks(nodes: List<ASTNode>): List<Block> = nodes.mapNotNull { knownBlock(it) ?: otherBlock(it) }
 
@@ -119,7 +121,9 @@ internal class JetBrainsNodeConverter(private val source: CharSequence) {
 
             MarkdownTokenTypes.HORIZONTAL_RULE -> MarkdownNode.HorizontalRule(start, end)
             GFMElementTypes.TABLE -> node.findChildOfType(GFMElementTypes.HEADER)?.let { header ->
-                MarkdownNode.Table(start, end, tableRow(header), node.children.filter { it.type == GFMElementTypes.ROW }.map(::tableRow))
+                val headerRow = tableRow(header)
+                val rows = node.children.filter { it.type == GFMElementTypes.ROW }.map { tableRow(it, headerRow.children.size) }
+                MarkdownNode.Table(start, end, headerRow, rows)
             }
 
             GFMElementTypes.ALERT -> node.findChildOfType(GFMTokenTypes.ALERT_TITLE)?.let { MarkdownAlertType.from(it.raw) }?.let { type ->
@@ -157,11 +161,12 @@ internal class JetBrainsNodeConverter(private val source: CharSequence) {
         )
     }
 
-    private fun tableRow(node: ASTNode) = MarkdownNode.TableRow(
-        start = node.startOffset,
-        end = node.blockEnd,
-        children = node.children.filter { it.type == GFMTokenTypes.CELL }.map { MarkdownNode.TableCell(it.startOffset, it.endOffset, line(it)) },
-    )
+    private fun tableRow(node: ASTNode, columns: Int = 0): MarkdownNode.TableRow {
+        val cells = node.children.filter { it.type == GFMTokenTypes.CELL }.map { MarkdownNode.TableCell(it.startOffset, it.endOffset, line(it)) }
+        val end = node.blockEnd
+        val missing = List((columns - cells.size).coerceAtLeast(0)) { MarkdownNode.TableCell(end, end, emptyList()) }
+        return MarkdownNode.TableRow(node.startOffset, end, cells + missing)
+    }
 
     private fun fencedCode(node: ASTNode): String {
         // An indented fence takes the same indentation off its lines
@@ -179,7 +184,7 @@ internal class JetBrainsNodeConverter(private val source: CharSequence) {
         .joinToString("") { it.raw }
 
     /** The content of a paragraph, heading or table cell. */
-    fun line(node: ASTNode): List<Inline> = inlines(node.children, trim = true)
+    private fun line(node: ASTNode): List<Inline> = inlines(node.children, trim = true)
 
     /**
      * @param trim Whether to remove spaces at the start and end, those around line breaks are always removed.
@@ -324,7 +329,7 @@ internal class JetBrainsNodeConverter(private val source: CharSequence) {
         return if (label != null) LinkTarget.Reference(label(label)) else LinkTarget.Url(destination(link))
     }
 
-    /** Keeps entities, as `lookupLinkDefinition` stores labels with them. */
+    /** Keeps entities, as described in [LinkTarget.Reference]. */
     private fun label(node: ASTNode) =
         EntityConverter.replaceEntities(node.raw.removeSurrounding("[", "]"), processEntities = false, processEscapes = true)
 

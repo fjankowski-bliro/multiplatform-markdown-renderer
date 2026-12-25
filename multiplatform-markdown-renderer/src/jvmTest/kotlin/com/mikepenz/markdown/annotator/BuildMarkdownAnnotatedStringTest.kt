@@ -13,8 +13,7 @@ import com.mikepenz.markdown.model.MarkdownAnnotator
 import com.mikepenz.markdown.model.ReferenceLinkHandlerImpl
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.markdownAnnotatorConfig
-import org.intellij.markdown.MarkdownTokenTypes
-import org.intellij.markdown.ast.getTextInNode
+import com.mikepenz.markdown.parser.MarkdownNode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -81,10 +80,10 @@ class BuildMarkdownAnnotatedStringTest {
     }
 
     @Test
-    fun customAnnotatorsReceiveParserTokens() {
+    fun annotatorCanStyleBetweenTags() {
         val underline = SpanStyle(textDecoration = TextDecoration.Underline)
-        val annotator = markdownAnnotator { content, child ->
-            when (if (child.type == MarkdownTokenTypes.HTML_TAG) child.getTextInNode(content).toString() else null) {
+        val annotator = markdownAnnotator { _, child ->
+            when ((child as? MarkdownNode.HtmlInline)?.html) {
                 "<u>" -> pushStyle(underline)
                 "</u>" -> pop()
                 else -> return@markdownAnnotator false
@@ -94,5 +93,18 @@ class BuildMarkdownAnnotatedStringTest {
         val text = build("a <u>b *c*</u> d", annotator)
         assertEquals("a b c d", text.text)
         assertEquals(listOf("b c"), text.styled(underline))
+    }
+
+    @Test
+    fun annotatorReplacesNestedNodes() {
+        val annotator = markdownAnnotator { content, child ->
+            when (child) {
+                is MarkdownNode.Strikethrough -> append("(${content.substring(child.start, child.end)})")
+                is MarkdownNode.Text -> append(child.text.uppercase())
+                else -> return@markdownAnnotator false
+            }
+            true
+        }
+        assertEquals("A B (~~c~~) D", build("a **b ~~c~~** [d](u)", annotator).text)
     }
 }

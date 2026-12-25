@@ -29,16 +29,8 @@ import com.mikepenz.markdown.compose.components.MarkdownComponents
 import com.mikepenz.markdown.compose.elements.material.MarkdownBasicText
 import com.mikepenz.markdown.model.MarkdownPadding
 import com.mikepenz.markdown.model.MarkdownTypography
-import com.mikepenz.markdown.utils.getUnescapedTextInNode
+import com.mikepenz.markdown.parser.MarkdownNode
 import kotlinx.collections.immutable.persistentMapOf
-import org.intellij.markdown.MarkdownElementTypes
-import org.intellij.markdown.MarkdownElementTypes.ORDERED_LIST
-import org.intellij.markdown.MarkdownElementTypes.UNORDERED_LIST
-import org.intellij.markdown.MarkdownTokenTypes.Companion.LIST_BULLET
-import org.intellij.markdown.MarkdownTokenTypes.Companion.LIST_NUMBER
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.ast.findChildOfType
-import org.intellij.markdown.flavours.gfm.GFMTokenTypes.CHECK_BOX
 
 /** key used to store the current depth in the [MarkdownComponentModel.extra] */
 private const val MARKDOWN_LIST_DEPTH_KEY = "markdown_list_depth"
@@ -46,11 +38,11 @@ private const val MARKDOWN_LIST_DEPTH_KEY = "markdown_list_depth"
 @Composable
 fun MarkdownListItems(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.ListBlock,
     depth: Int = 0,
     markerModifier: RowScope.() -> Modifier = { Modifier },
     listModifier: RowScope.() -> Modifier = { Modifier },
-    bullet: @Composable (index: Int, listNumber: Int, child: ASTNode?) -> Unit,
+    bullet: @Composable (index: Int, listNumber: Int, item: MarkdownNode.ListItem) -> Unit,
 ) {
     val padding = LocalMarkdownPadding.current
     val markdownComponents = LocalMarkdownComponents.current
@@ -59,14 +51,13 @@ fun MarkdownListItems(
     // A list inside a list item sits in that item's merged stop, which would take this list's collection info as its
     // own (the parent's value wins only when it has one). Only the outermost list reports it.
     val insideMergedStop = LocalMarkdownMergingAncestor.current
-    val itemCount = node.children.count { it.type == MarkdownElementTypes.LIST_ITEM }
 
     Column(
         modifier = Modifier
             // #668: a list says how many items it holds, so a screen reader announces it on the way in.
             .then(
                 if (insideMergedStop) Modifier
-                else Modifier.semantics { collectionInfo = CollectionInfo(rowCount = itemCount, columnCount = 1) }
+                else Modifier.semantics { collectionInfo = CollectionInfo(rowCount = node.children.size, columnCount = 1) }
             )
             .padding(
                 start = padding.listIndent * depth,
@@ -74,33 +65,21 @@ fun MarkdownListItems(
                 bottom = padding.list
             )
     ) {
-        // Retrieve initial list number to determine the starting number for ordered lists
-        // https://spec.commonmark.org/0.31.2/#start-number
-        val initialListNumber = node.findChildOfType(MarkdownElementTypes.LIST_ITEM)
-            ?.getUnescapedTextInNode(content)
-            ?.takeWhile(Char::isDigit)
-            ?.toIntOrNull()
-            ?: 1
-
-        var index = 0
-        node.children.forEach { child ->
-            if (child.type == MarkdownElementTypes.LIST_ITEM) {
-                MarkdownListItem(
-                    content = content,
-                    child = child,
-                    node = node,
-                    index = index,
-                    listNumber = initialListNumber,
-                    depth = depth,
-                    markdownComponents = markdownComponents,
-                    markdownTypography = markdownTypography,
-                    padding = padding,
-                    markerModifier = markerModifier,
-                    listModifier = listModifier,
-                    bullet = bullet
-                )
-                index++
-            }
+        val initialListNumber = (node as? MarkdownNode.OrderedList)?.firstNumber ?: 1
+        node.children.forEachIndexed { index, item ->
+            MarkdownListItem(
+                content = content,
+                item = item,
+                index = index,
+                listNumber = initialListNumber,
+                depth = depth,
+                markdownComponents = markdownComponents,
+                markdownTypography = markdownTypography,
+                padding = padding,
+                markerModifier = markerModifier,
+                listModifier = listModifier,
+                bullet = bullet
+            )
         }
     }
 }
@@ -111,8 +90,7 @@ fun MarkdownListItems(
 @Composable
 private fun MarkdownListItem(
     content: String,
-    child: ASTNode,
-    node: ASTNode,
+    item: MarkdownNode.ListItem,
     index: Int,
     listNumber: Int,
     depth: Int,
@@ -121,22 +99,15 @@ private fun MarkdownListItem(
     padding: MarkdownPadding,
     markerModifier: RowScope.() -> Modifier,
     listModifier: RowScope.() -> Modifier,
-    bullet: @Composable (index: Int, listNumber: Int, child: ASTNode?) -> Unit,
+    bullet: @Composable (index: Int, listNumber: Int, item: MarkdownNode.ListItem) -> Unit,
 ) {
-    val checkboxNode = child.children.getOrNull(1)?.takeIf { it.type == CHECK_BOX }
-    val listIndicator = when (node.type) {
-        ORDERED_LIST -> child.findChildOfType(LIST_NUMBER)
-        UNORDERED_LIST -> child.findChildOfType(LIST_BULLET)
-        else -> null
-    }
-
     Row(
         modifier = Modifier
             // #668: the marker and the item's content are one screen-reader stop, so the marker is read with its item
             // ("•" or "1.") rather than alone. A nested list's items merge themselves and stay stops of their own.
             .semantics(mergeDescendants = true) {
                 // Merging keeps the parent's role only, so a task item states it here or loses "checkbox".
-                if (checkboxNode != null) role = Role.Checkbox
+                if (item.checked != null) role = Role.Checkbox
                 collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
             }
             .fillMaxWidth()
@@ -146,22 +117,22 @@ private fun MarkdownListItem(
         CompositionLocalProvider(LocalMarkdownMergingAncestor provides true) {
             // Render marker symbol (checkbox or bullet)
             Box(modifier = markerModifier()) {
-                if (checkboxNode != null) {
+                if (item.checked != null) {
                     val model = MarkdownComponentModel(
                         content = content,
-                        node = checkboxNode,
+                        node = item,
                         typography = markdownTypography,
                         extra = persistentMapOf(MARKDOWN_LIST_DEPTH_KEY to depth + 1)
                     )
                     markdownComponents.checkbox.invoke(model)
                 } else {
-                    bullet(index, listNumber, listIndicator)
+                    bullet(index, listNumber, item)
                 }
             }
 
             // Render list item content
             Column(modifier = listModifier()) {
-                child.children.forEach { nestedChild ->
+                item.children.forEach { nestedChild ->
                     MarkdownNestedListItem(
                         nestedChild = nestedChild,
                         content = content,
@@ -180,14 +151,14 @@ private fun MarkdownListItem(
  */
 @Composable
 private fun MarkdownNestedListItem(
-    nestedChild: ASTNode,
+    nestedChild: MarkdownNode.Block,
     content: String,
     depth: Int,
     markdownComponents: MarkdownComponents,
     markdownTypography: MarkdownTypography,
 ) {
-    when (nestedChild.type) {
-        ORDERED_LIST -> {
+    when (nestedChild) {
+        is MarkdownNode.OrderedList -> {
             val model = MarkdownComponentModel(
                 content = content,
                 node = nestedChild,
@@ -197,7 +168,7 @@ private fun MarkdownNestedListItem(
             markdownComponents.orderedList.invoke(model)
         }
 
-        UNORDERED_LIST -> {
+        is MarkdownNode.BulletList -> {
             val model = MarkdownComponentModel(
                 content = content,
                 node = nestedChild,
@@ -221,18 +192,18 @@ private fun MarkdownNestedListItem(
 @Composable
 fun MarkdownOrderedList(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.OrderedList,
     style: TextStyle = LocalMarkdownTypography.current.ordered,
     depth: Int = 0,
     markerModifier: RowScope.() -> Modifier = { Modifier },
     listModifier: RowScope.() -> Modifier = { Modifier },
 ) {
     val orderedListHandler = LocalOrderedListHandler.current
-    MarkdownListItems(content, node, depth, markerModifier, listModifier) { index, listNumber, child ->
+    MarkdownListItems(content, node, depth, markerModifier, listModifier) { index, listNumber, item ->
         MarkdownBasicText(
             text = orderedListHandler.transform(
-                type = LIST_NUMBER,
-                bullet = child?.getUnescapedTextInNode(content),
+                ordered = true,
+                bullet = item.marker,
                 index = index,
                 listNumber = listNumber,
                 depth = depth
@@ -245,18 +216,18 @@ fun MarkdownOrderedList(
 @Composable
 fun MarkdownBulletList(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.BulletList,
     style: TextStyle = LocalMarkdownTypography.current.bullet,
     depth: Int = 0,
     markerModifier: RowScope.() -> Modifier = { Modifier },
     listModifier: RowScope.() -> Modifier = { Modifier },
 ) {
     val bulletHandler = LocalBulletListHandler.current
-    MarkdownListItems(content, node, depth, markerModifier, listModifier) { index, listNumber, child ->
+    MarkdownListItems(content, node, depth, markerModifier, listModifier) { index, listNumber, item ->
         MarkdownBasicText(
             text = bulletHandler.transform(
-                type = LIST_BULLET,
-                bullet = child?.getUnescapedTextInNode(content),
+                ordered = false,
+                bullet = item.marker,
                 index = index,
                 listNumber = listNumber,
                 depth = depth
@@ -269,5 +240,5 @@ fun MarkdownBulletList(
 /**
  * Retrieve the current list depth from the [MarkdownComponentModel]
  */
-val MarkdownComponentModel.listDepth: Int
+val MarkdownComponentModel<*>.listDepth: Int
     get() = (extra[MARKDOWN_LIST_DEPTH_KEY] as? Int) ?: 0

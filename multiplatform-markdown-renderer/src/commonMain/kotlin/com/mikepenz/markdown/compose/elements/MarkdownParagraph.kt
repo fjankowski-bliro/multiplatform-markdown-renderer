@@ -8,12 +8,12 @@ import com.mikepenz.markdown.annotator.AnnotatorSettings
 import com.mikepenz.markdown.annotator.annotatorSettings
 import com.mikepenz.markdown.annotator.buildMarkdownAnnotatedString
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
-import org.intellij.markdown.ast.ASTNode
+import com.mikepenz.markdown.parser.MarkdownNode
 
 @Composable
 fun MarkdownParagraph(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.Paragraph,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalMarkdownTypography.current.paragraph,
     annotatorSettings: AnnotatorSettings = annotatorSettings(),

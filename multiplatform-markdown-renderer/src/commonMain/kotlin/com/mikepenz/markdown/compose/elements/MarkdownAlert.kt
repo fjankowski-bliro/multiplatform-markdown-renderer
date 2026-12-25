@@ -34,11 +34,7 @@ import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.MarkdownElement
 import com.mikepenz.markdown.compose.elements.material.MarkdownBasicText
 import com.mikepenz.markdown.model.MarkdownAlertType
-import org.intellij.markdown.MarkdownTokenTypes.Companion.BLOCK_QUOTE
-import org.intellij.markdown.MarkdownTokenTypes.Companion.EOL
-import org.intellij.markdown.MarkdownTokenTypes.Companion.WHITE_SPACE
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.flavours.gfm.GFMTokenTypes
+import com.mikepenz.markdown.parser.MarkdownNode
 
 /**
  * Renders a GitHub alert (`> [!NOTE]`, `> [!WARNING]`, …) as an accent bar, a title row carrying an
@@ -48,8 +44,8 @@ import org.intellij.markdown.flavours.gfm.GFMTokenTypes
  * `ALERT_TITLE` token, and the block content — the markers between blocks are skipped here.
  *
  * @param content The original markdown content string.
- * @param node The `ALERT` node to render.
- * @param type The resolved alert type, driving the default title, icon and accent color.
+ * @param node The alert to render.
+ * @param type The alert type, driving the default title, icon and accent color.
  * @param title The title rendered next to the icon. Override to localize.
  * @param icon The icon rendered before the title, or `null` to render the title alone.
  * @param accent The color of the bar, icon and title.
@@ -58,8 +54,8 @@ import org.intellij.markdown.flavours.gfm.GFMTokenTypes
 @Composable
 fun MarkdownAlert(
     content: String,
-    node: ASTNode,
-    type: MarkdownAlertType,
+    node: MarkdownNode.Alert,
+    type: MarkdownAlertType = node.type,
     title: String = type.title,
     icon: ImageVector? = LocalMarkdownAlertIcons.current.iconFor(type),
     accent: Color = LocalMarkdownColors.current.alert.colorFor(type),
@@ -106,31 +102,18 @@ fun MarkdownAlert(
 
             Spacer(Modifier.height(padding.titleSpacing))
 
-            // The parser leaves the `> ` markers in the tree: a leading BLOCK_QUOTE *token*, and an
-            // `EOL WHITE_SPACE` pair before every continuation line. Dropping those, plus everything up
-            // to and including ALERT_TITLE, leaves exactly the alert's block content. Blocks are always
-            // separated by a blank line, so a uniform gap between them is enough. Note the marker token
-            // shares its name with `MarkdownElementTypes.BLOCK_QUOTE` — a nested quote — which renders.
-            var pastTitle = false
-            var seenContent = false
-            node.children.forEach { child ->
-                when {
-                    !pastTitle -> if (child.type == GFMTokenTypes.ALERT_TITLE) pastTitle = true
-                    child.type == EOL || child.type == WHITE_SPACE || child.type == BLOCK_QUOTE -> Unit
-                    else -> {
-                        if (seenContent) Spacer(Modifier.height(padding.titleSpacing))
-                        seenContent = true
-                        // Stable key by source offset gives each child its own slot and
-                        // keeps recompositions isolated when a sibling changes.
-                        key(child.startOffset) {
-                            MarkdownElement(
-                                node = child,
-                                components = markdownComponents,
-                                content = content,
-                                includeSpacer = false,
-                            )
-                        }
-                    }
+            // Blocks are always separated by a blank line, so a uniform gap between them is enough.
+            node.children.forEachIndexed { index, child ->
+                if (index > 0) Spacer(Modifier.height(padding.titleSpacing))
+                // Stable key by source offset gives each child its own slot and
+                // keeps recompositions isolated when a sibling changes.
+                key(child.start) {
+                    MarkdownElement(
+                        node = child,
+                        components = markdownComponents,
+                        content = content,
+                        includeSpacer = false,
+                    )
                 }
             }
         }

@@ -141,6 +141,13 @@ class JetBrainsMarkdownEngineTest {
     }
 
     @Test
+    fun shortTableRowsAreFilled() {
+        val (first, second) = block<Table>("| a | b |\n|-|-|\n| c |\n| d | e | f |").rows
+        assertEquals(listOf(TableCell(17, 20, listOf(Text(18, 19, "c"))), TableCell(21, 21, emptyList())), first.children)
+        assertEquals(2, second.children.size)
+    }
+
+    @Test
     fun links() {
         assertEquals(Link(0, 6, Url("u"), listOf(Text(1, 2, "a"))), inlines("[a](u)").single())
         assertEquals(Url("x y"), assertIs<Link>(inlines("[a](<x y>)").single()).target)

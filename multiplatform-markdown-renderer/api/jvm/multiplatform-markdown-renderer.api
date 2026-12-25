@@ -1,14 +1,9 @@
 public final class com/mikepenz/markdown/annotator/AnnotatedStringKtxKt {
-	public static final fun appendAutoLink (Landroidx/compose/ui/text/AnnotatedString$Builder;Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;)V
-	public static final fun appendMarkdownLink (Landroidx/compose/ui/text/AnnotatedString$Builder;Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;)V
-	public static final fun appendMarkdownReference (Landroidx/compose/ui/text/AnnotatedString$Builder;Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;)V
+	public static final fun buildMarkdownAnnotatedString (Landroidx/compose/ui/text/AnnotatedString$Builder;Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;)V
 	public static final fun buildMarkdownAnnotatedString (Landroidx/compose/ui/text/AnnotatedString$Builder;Ljava/lang/String;Ljava/util/List;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;)V
-	public static final fun buildMarkdownAnnotatedString (Landroidx/compose/ui/text/AnnotatedString$Builder;Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;)V
-	public static final fun buildMarkdownAnnotatedString (Ljava/lang/String;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/SpanStyle;Landroidx/compose/ui/text/SpanStyle;Lorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lcom/mikepenz/markdown/model/MarkdownAnnotator;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Landroidx/compose/ui/text/LinkInteractionListener;)Landroidx/compose/ui/text/AnnotatedString;
-	public static final fun buildMarkdownAnnotatedString (Ljava/lang/String;Landroidx/compose/ui/text/TextStyle;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;Lorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;)Landroidx/compose/ui/text/AnnotatedString;
-	public static final fun buildMarkdownAnnotatedString (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;)Landroidx/compose/ui/text/AnnotatedString;
-	public static synthetic fun buildMarkdownAnnotatedString$default (Ljava/lang/String;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/SpanStyle;Landroidx/compose/ui/text/SpanStyle;Lorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lcom/mikepenz/markdown/model/MarkdownAnnotator;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Landroidx/compose/ui/text/LinkInteractionListener;ILjava/lang/Object;)Landroidx/compose/ui/text/AnnotatedString;
-	public static synthetic fun buildMarkdownAnnotatedString$default (Ljava/lang/String;Landroidx/compose/ui/text/TextStyle;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;Lorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;ILjava/lang/Object;)Landroidx/compose/ui/text/AnnotatedString;
+	public static final fun buildMarkdownAnnotatedString (Ljava/lang/String;Landroidx/compose/ui/text/TextStyle;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;Lcom/mikepenz/markdown/parser/MarkdownEngine;)Landroidx/compose/ui/text/AnnotatedString;
+	public static final fun buildMarkdownAnnotatedString (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode;Landroidx/compose/ui/text/TextStyle;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;)Landroidx/compose/ui/text/AnnotatedString;
+	public static synthetic fun buildMarkdownAnnotatedString$default (Ljava/lang/String;Landroidx/compose/ui/text/TextStyle;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;Lcom/mikepenz/markdown/parser/MarkdownEngine;ILjava/lang/Object;)Landroidx/compose/ui/text/AnnotatedString;
 }
 
 public abstract interface class com/mikepenz/markdown/annotator/AnnotatorSettings {
@@ -41,7 +36,7 @@ public final class com/mikepenz/markdown/compose/ComposableSingletons$MarkdownKt
 	public fun <init> ()V
 	public final fun getLambda$-2063790006$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
 	public final fun getLambda$-322200773$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
-	public final fun getLambda$-830612685$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
+	public final fun getLambda$1086506875$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
 }
 
 public final class com/mikepenz/markdown/compose/ComposeLocalKt {
@@ -69,14 +64,14 @@ public final class com/mikepenz/markdown/compose/LazyMarkdownKt {
 }
 
 public final class com/mikepenz/markdown/compose/MarkdownExtensionKt {
-	public static final fun MarkdownElement (Lorg/intellij/markdown/ast/ASTNode;Lcom/mikepenz/markdown/compose/components/MarkdownComponents;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownElement (Lcom/mikepenz/markdown/parser/MarkdownNode$Block;Lcom/mikepenz/markdown/compose/components/MarkdownComponents;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/mikepenz/markdown/compose/MarkdownKt {
 	public static final fun Markdown (Lcom/mikepenz/markdown/model/MarkdownState;Lcom/mikepenz/markdown/model/MarkdownColors;Lcom/mikepenz/markdown/model/MarkdownTypography;Landroidx/compose/ui/Modifier;Lcom/mikepenz/markdown/model/MarkdownPadding;Lcom/mikepenz/markdown/model/MarkdownDimens;Lcom/mikepenz/markdown/model/ImageTransformer;Lcom/mikepenz/markdown/model/MarkdownAnnotator;Lcom/mikepenz/markdown/model/MarkdownExtendedSpans;Lcom/mikepenz/markdown/model/MarkdownInlineContent;Lcom/mikepenz/markdown/compose/components/MarkdownComponents;Lcom/mikepenz/markdown/model/MarkdownAnimations;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun Markdown (Lcom/mikepenz/markdown/model/State;Lcom/mikepenz/markdown/model/MarkdownColors;Lcom/mikepenz/markdown/model/MarkdownTypography;Landroidx/compose/ui/Modifier;Lcom/mikepenz/markdown/model/MarkdownPadding;Lcom/mikepenz/markdown/model/MarkdownDimens;Lcom/mikepenz/markdown/model/ImageTransformer;Lcom/mikepenz/markdown/model/MarkdownAnnotator;Lcom/mikepenz/markdown/model/MarkdownExtendedSpans;Lcom/mikepenz/markdown/model/MarkdownInlineContent;Lcom/mikepenz/markdown/compose/components/MarkdownComponents;Lcom/mikepenz/markdown/model/MarkdownAnimations;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun Markdown (Lcom/mikepenz/markdown/model/StreamingMarkdownState;Lcom/mikepenz/markdown/model/MarkdownColors;Lcom/mikepenz/markdown/model/MarkdownTypography;Landroidx/compose/ui/Modifier;Lcom/mikepenz/markdown/model/MarkdownPadding;Lcom/mikepenz/markdown/model/MarkdownDimens;Lcom/mikepenz/markdown/model/ImageTransformer;Lcom/mikepenz/markdown/model/MarkdownAnnotator;Lcom/mikepenz/markdown/model/MarkdownExtendedSpans;Lcom/mikepenz/markdown/model/MarkdownInlineContent;Lcom/mikepenz/markdown/compose/components/MarkdownComponents;Lcom/mikepenz/markdown/model/MarkdownAnimations;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;III)V
-	public static final fun Markdown (Ljava/lang/String;Lcom/mikepenz/markdown/model/MarkdownColors;Lcom/mikepenz/markdown/model/MarkdownTypography;Landroidx/compose/ui/Modifier;Lcom/mikepenz/markdown/model/MarkdownPadding;Lcom/mikepenz/markdown/model/MarkdownDimens;Lorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ImageTransformer;Lcom/mikepenz/markdown/model/MarkdownAnnotator;Lcom/mikepenz/markdown/model/MarkdownExtendedSpans;Lcom/mikepenz/markdown/model/MarkdownInlineContent;Lcom/mikepenz/markdown/compose/components/MarkdownComponents;Lcom/mikepenz/markdown/model/MarkdownAnimations;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ZZZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun Markdown (Ljava/lang/String;Lcom/mikepenz/markdown/model/MarkdownColors;Lcom/mikepenz/markdown/model/MarkdownTypography;Landroidx/compose/ui/Modifier;Lcom/mikepenz/markdown/model/MarkdownPadding;Lcom/mikepenz/markdown/model/MarkdownDimens;Lcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ImageTransformer;Lcom/mikepenz/markdown/model/MarkdownAnnotator;Lcom/mikepenz/markdown/model/MarkdownExtendedSpans;Lcom/mikepenz/markdown/model/MarkdownInlineContent;Lcom/mikepenz/markdown/compose/components/MarkdownComponents;Lcom/mikepenz/markdown/model/MarkdownAnimations;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ZZZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun MarkdownSuccess (Lcom/mikepenz/markdown/model/State$Success;Lcom/mikepenz/markdown/compose/components/MarkdownComponents;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StreamingMarkdownSuccess (Lcom/mikepenz/markdown/model/StreamingMarkdownState;Lcom/mikepenz/markdown/model/StreamingMarkdownState$Snapshot;Lcom/mikepenz/markdown/compose/components/MarkdownComponents;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
@@ -101,8 +96,6 @@ public final class com/mikepenz/markdown/compose/components/ComposableSingletons
 	public final fun getLambda$1604122825$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1659920708$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1702810816$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1752436318$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$242326187$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$278263649$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$506442853$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$572024191$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function3;
@@ -116,8 +109,7 @@ public final class com/mikepenz/markdown/compose/components/CurrentComponentsBri
 	public final fun getCheckbox ()Lkotlin/jvm/functions/Function3;
 	public final fun getCodeBlock ()Lkotlin/jvm/functions/Function3;
 	public final fun getCodeFence ()Lkotlin/jvm/functions/Function3;
-	public final fun getCustom ()Lkotlin/jvm/functions/Function4;
-	public final fun getEol ()Lkotlin/jvm/functions/Function3;
+	public final fun getCustom ()Lkotlin/jvm/functions/Function3;
 	public final fun getHeading1 ()Lkotlin/jvm/functions/Function3;
 	public final fun getHeading2 ()Lkotlin/jvm/functions/Function3;
 	public final fun getHeading3 ()Lkotlin/jvm/functions/Function3;
@@ -132,24 +124,23 @@ public final class com/mikepenz/markdown/compose/components/CurrentComponentsBri
 	public final fun getSetextHeading1 ()Lkotlin/jvm/functions/Function3;
 	public final fun getSetextHeading2 ()Lkotlin/jvm/functions/Function3;
 	public final fun getTable ()Lkotlin/jvm/functions/Function3;
-	public final fun getText ()Lkotlin/jvm/functions/Function3;
 	public final fun getUnorderedList ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class com/mikepenz/markdown/compose/components/MarkdownComponentModel {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Lcom/mikepenz/markdown/model/MarkdownTypography;Lkotlinx/collections/immutable/ImmutableMap;)V
-	public synthetic fun <init> (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Lcom/mikepenz/markdown/model/MarkdownTypography;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode;Lcom/mikepenz/markdown/model/MarkdownTypography;Lkotlinx/collections/immutable/ImmutableMap;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode;Lcom/mikepenz/markdown/model/MarkdownTypography;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Lorg/intellij/markdown/ast/ASTNode;
+	public final fun component2 ()Lcom/mikepenz/markdown/parser/MarkdownNode;
 	public final fun component3 ()Lcom/mikepenz/markdown/model/MarkdownTypography;
 	public final fun component4 ()Lkotlinx/collections/immutable/ImmutableMap;
-	public final fun copy (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Lcom/mikepenz/markdown/model/MarkdownTypography;Lkotlinx/collections/immutable/ImmutableMap;)Lcom/mikepenz/markdown/compose/components/MarkdownComponentModel;
-	public static synthetic fun copy$default (Lcom/mikepenz/markdown/compose/components/MarkdownComponentModel;Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Lcom/mikepenz/markdown/model/MarkdownTypography;Lkotlinx/collections/immutable/ImmutableMap;ILjava/lang/Object;)Lcom/mikepenz/markdown/compose/components/MarkdownComponentModel;
+	public final fun copy (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode;Lcom/mikepenz/markdown/model/MarkdownTypography;Lkotlinx/collections/immutable/ImmutableMap;)Lcom/mikepenz/markdown/compose/components/MarkdownComponentModel;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/compose/components/MarkdownComponentModel;Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode;Lcom/mikepenz/markdown/model/MarkdownTypography;Lkotlinx/collections/immutable/ImmutableMap;ILjava/lang/Object;)Lcom/mikepenz/markdown/compose/components/MarkdownComponentModel;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Ljava/lang/String;
 	public final fun getExtra ()Lkotlinx/collections/immutable/ImmutableMap;
-	public final fun getNode ()Lorg/intellij/markdown/ast/ASTNode;
+	public final fun getNode ()Lcom/mikepenz/markdown/parser/MarkdownNode;
 	public final fun getTypography ()Lcom/mikepenz/markdown/model/MarkdownTypography;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -161,8 +152,7 @@ public abstract interface class com/mikepenz/markdown/compose/components/Markdow
 	public abstract fun getCheckbox ()Lkotlin/jvm/functions/Function3;
 	public abstract fun getCodeBlock ()Lkotlin/jvm/functions/Function3;
 	public abstract fun getCodeFence ()Lkotlin/jvm/functions/Function3;
-	public abstract fun getCustom ()Lkotlin/jvm/functions/Function4;
-	public abstract fun getEol ()Lkotlin/jvm/functions/Function3;
+	public abstract fun getCustom ()Lkotlin/jvm/functions/Function3;
 	public abstract fun getHeading1 ()Lkotlin/jvm/functions/Function3;
 	public abstract fun getHeading2 ()Lkotlin/jvm/functions/Function3;
 	public abstract fun getHeading3 ()Lkotlin/jvm/functions/Function3;
@@ -177,42 +167,37 @@ public abstract interface class com/mikepenz/markdown/compose/components/Markdow
 	public abstract fun getSetextHeading1 ()Lkotlin/jvm/functions/Function3;
 	public abstract fun getSetextHeading2 ()Lkotlin/jvm/functions/Function3;
 	public abstract fun getTable ()Lkotlin/jvm/functions/Function3;
-	public abstract fun getText ()Lkotlin/jvm/functions/Function3;
 	public abstract fun getUnorderedList ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class com/mikepenz/markdown/compose/components/MarkdownComponentsKt {
-	public static final fun markdownComponents (Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;)Lcom/mikepenz/markdown/compose/components/MarkdownComponents;
-	public static synthetic fun markdownComponents$default (Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Lcom/mikepenz/markdown/compose/components/MarkdownComponents;
+	public static final fun markdownComponents (Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;)Lcom/mikepenz/markdown/compose/components/MarkdownComponents;
+	public static synthetic fun markdownComponents$default (Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Lcom/mikepenz/markdown/compose/components/MarkdownComponents;
 }
 
 public final class com/mikepenz/markdown/compose/elements/ComposableSingletons$MarkdownCodeKt {
 	public static final field INSTANCE Lcom/mikepenz/markdown/compose/elements/ComposableSingletons$MarkdownCodeKt;
 	public fun <init> ()V
-	public final fun getLambda$-449689539$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
-	public final fun getLambda$-697512986$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
-	public final fun getLambda$384430282$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
-	public final fun getLambda$591785369$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
+	public final fun getLambda$-1077442745$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
+	public final fun getLambda$-524853325$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownAlertKt {
-	public static final fun MarkdownAlert-cd68TDI (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Lcom/mikepenz/markdown/model/MarkdownAlertType;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;JLandroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownAlert-cd68TDI (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$Alert;Lcom/mikepenz/markdown/model/MarkdownAlertType;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;JLandroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownBlockQuoteKt {
-	public static final fun MarkdownBlockQuote (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownBlockQuote (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$BlockQuote;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownCheckBoxKt {
-	public static final fun MarkdownCheckBox (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownCheckBox (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$ListItem;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownCodeKt {
 	public static final fun MarkdownCodeBackground-ymN66Js (JLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/foundation/BorderStroke;FZLjava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MarkdownCodeBlock (Lcom/mikepenz/markdown/parser/MarkdownNode$IndentedCode;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MarkdownCodeBlock (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MarkdownCodeFence (Lcom/mikepenz/markdown/parser/MarkdownNode$FencedCode;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MarkdownCodeFence (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownCodeBlock (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$IndentedCode;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownCodeFence (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$FencedCode;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownDividerKt {
@@ -221,7 +206,7 @@ public final class com/mikepenz/markdown/compose/elements/MarkdownDividerKt {
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownHeaderKt {
-	public static final fun MarkdownHeader (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;Lorg/intellij/markdown/IElementType;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownHeader (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$Heading;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownImageAltTooltipKt {
@@ -229,37 +214,37 @@ public final class com/mikepenz/markdown/compose/elements/MarkdownImageAltToolti
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownImageKt {
-	public static final fun MarkdownImage (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/runtime/Composer;I)V
+	public static final fun MarkdownImage (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$Image;Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownInlineImageKt {
-	public static final fun MarkdownInlineImage (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownInlineImage (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownListKt {
-	public static final fun MarkdownBulletList (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MarkdownListItems (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MarkdownOrderedList (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownBulletList (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$BulletList;Landroidx/compose/ui/text/TextStyle;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownListItems (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$ListBlock;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownOrderedList (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$OrderedList;Landroidx/compose/ui/text/TextStyle;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getListDepth (Lcom/mikepenz/markdown/compose/components/MarkdownComponentModel;)I
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownParagraphKt {
-	public static final fun MarkdownParagraph (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownParagraph (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$Paragraph;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownTableKt {
-	public static final fun MarkdownTable (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;Lkotlin/jvm/functions/Function6;Lkotlin/jvm/functions/Function6;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MarkdownTableBasicText-kKmfEb0 (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;IILcom/mikepenz/markdown/annotator/AnnotatorSettings;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MarkdownTableHeader-OniuKJc (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;FLandroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/Alignment$Vertical;IILcom/mikepenz/markdown/annotator/AnnotatorSettings;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MarkdownTableRow-BvHgwxg (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;FLandroidx/compose/ui/text/TextStyle;ILandroidx/compose/ui/Alignment$Vertical;IILcom/mikepenz/markdown/annotator/AnnotatorSettings;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownTable (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$Table;Landroidx/compose/ui/text/TextStyle;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;Lkotlin/jvm/functions/Function6;Lkotlin/jvm/functions/Function6;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownTableBasicText-kKmfEb0 (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$TableCell;Landroidx/compose/ui/text/TextStyle;IILcom/mikepenz/markdown/annotator/AnnotatorSettings;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownTableHeader-OniuKJc (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$TableRow;FLandroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/Alignment$Vertical;IILcom/mikepenz/markdown/annotator/AnnotatorSettings;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownTableRow-BvHgwxg (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode$TableRow;FLandroidx/compose/ui/text/TextStyle;ILandroidx/compose/ui/Alignment$Vertical;IILcom/mikepenz/markdown/annotator/AnnotatorSettings;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getLocalTableRowIndex ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownTextKt {
-	public static final fun MarkdownText (Landroidx/compose/ui/text/AnnotatedString;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lcom/mikepenz/markdown/compose/extendedspans/ExtendedSpans;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MarkdownText (Landroidx/compose/ui/text/AnnotatedString;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Lcom/mikepenz/markdown/compose/extendedspans/ExtendedSpans;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MarkdownText (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MarkdownText (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/Modifier;Lorg/intellij/markdown/IElementType;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownText (Landroidx/compose/ui/text/AnnotatedString;Lcom/mikepenz/markdown/parser/MarkdownNode;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lcom/mikepenz/markdown/compose/extendedspans/ExtendedSpans;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownText (Landroidx/compose/ui/text/AnnotatedString;Lcom/mikepenz/markdown/parser/MarkdownNode;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Lcom/mikepenz/markdown/compose/extendedspans/ExtendedSpans;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownText (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownText (Ljava/lang/String;Lcom/mikepenz/markdown/parser/MarkdownNode;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/Modifier;Lcom/mikepenz/markdown/annotator/AnnotatorSettings;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/mikepenz/markdown/compose/elements/material/TextWrapperKt {
@@ -376,7 +361,7 @@ public final class com/mikepenz/markdown/compose/extendedspans/internal/TextLink
 }
 
 public abstract interface class com/mikepenz/markdown/model/BulletHandler {
-	public abstract fun transform (Lorg/intellij/markdown/IElementType;Ljava/lang/CharSequence;III)Ljava/lang/String;
+	public abstract fun transform (ZLjava/lang/CharSequence;III)Ljava/lang/String;
 }
 
 public final class com/mikepenz/markdown/model/DefaultMarkdownAlertIcons : com/mikepenz/markdown/model/MarkdownAlertIcons {
@@ -574,21 +559,19 @@ public final class com/mikepenz/markdown/model/ImageWidth : java/lang/Enum {
 
 public final class com/mikepenz/markdown/model/Input {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;ZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Z)V
-	public synthetic fun <init> (Ljava/lang/String;ZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Z
-	public final fun component3 ()Lorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;
-	public final fun component4 ()Lorg/intellij/markdown/parser/MarkdownParser;
-	public final fun component5 ()Lcom/mikepenz/markdown/model/ReferenceLinkHandler;
-	public final fun component6 ()Z
-	public final fun copy (Ljava/lang/String;ZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Z)Lcom/mikepenz/markdown/model/Input;
-	public static synthetic fun copy$default (Lcom/mikepenz/markdown/model/Input;Ljava/lang/String;ZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ZILjava/lang/Object;)Lcom/mikepenz/markdown/model/Input;
+	public final fun component3 ()Lcom/mikepenz/markdown/parser/MarkdownEngine;
+	public final fun component4 ()Lcom/mikepenz/markdown/model/ReferenceLinkHandler;
+	public final fun component5 ()Z
+	public final fun copy (Ljava/lang/String;ZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Z)Lcom/mikepenz/markdown/model/Input;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/model/Input;Ljava/lang/String;ZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ZILjava/lang/Object;)Lcom/mikepenz/markdown/model/Input;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Ljava/lang/String;
-	public final fun getFlavour ()Lorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;
+	public final fun getEngine ()Lcom/mikepenz/markdown/parser/MarkdownEngine;
 	public final fun getLookupLinks ()Z
-	public final fun getParser ()Lorg/intellij/markdown/parser/MarkdownParser;
 	public final fun getReferenceLinkHandler ()Lcom/mikepenz/markdown/model/ReferenceLinkHandler;
 	public final fun getRetainState ()Z
 	public fun hashCode ()I
@@ -834,14 +817,14 @@ public abstract interface class com/mikepenz/markdown/model/MarkdownState {
 }
 
 public final class com/mikepenz/markdown/model/MarkdownStateKt {
-	public static final fun asMarkdownState (Lkotlinx/coroutines/flow/Flow;ZZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun asMarkdownState$default (Lkotlinx/coroutines/flow/Flow;ZZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
-	public static final fun parseMarkdown (Ljava/lang/String;ZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;)Lcom/mikepenz/markdown/model/State;
-	public static synthetic fun parseMarkdown$default (Ljava/lang/String;ZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ILjava/lang/Object;)Lcom/mikepenz/markdown/model/State;
-	public static final fun parseMarkdownFlow (Ljava/lang/String;ZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun parseMarkdownFlow$default (Ljava/lang/String;ZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
-	public static final fun rememberMarkdownState (Ljava/lang/String;ZZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ZLandroidx/compose/runtime/Composer;II)Lcom/mikepenz/markdown/model/MarkdownState;
-	public static final fun rememberMarkdownState ([Ljava/lang/Object;ZZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lcom/mikepenz/markdown/model/MarkdownState;
+	public static final fun asMarkdownState (Lkotlinx/coroutines/flow/Flow;ZZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun asMarkdownState$default (Lkotlinx/coroutines/flow/Flow;ZZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun parseMarkdown (Ljava/lang/String;ZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;)Lcom/mikepenz/markdown/model/State;
+	public static synthetic fun parseMarkdown$default (Ljava/lang/String;ZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ILjava/lang/Object;)Lcom/mikepenz/markdown/model/State;
+	public static final fun parseMarkdownFlow (Ljava/lang/String;ZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun parseMarkdownFlow$default (Ljava/lang/String;ZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun rememberMarkdownState (Ljava/lang/String;ZZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;ZLandroidx/compose/runtime/Composer;II)Lcom/mikepenz/markdown/model/MarkdownState;
+	public static final fun rememberMarkdownState ([Ljava/lang/Object;ZZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lcom/mikepenz/markdown/model/MarkdownState;
 }
 
 public abstract interface class com/mikepenz/markdown/model/MarkdownTypography {
@@ -934,18 +917,18 @@ public final class com/mikepenz/markdown/model/State$Loading : com/mikepenz/mark
 
 public final class com/mikepenz/markdown/model/State$Success : com/mikepenz/markdown/model/State {
 	public static final field $stable I
-	public fun <init> (Lorg/intellij/markdown/ast/ASTNode;Ljava/lang/String;ZLcom/mikepenz/markdown/model/ReferenceLinkHandler;)V
-	public synthetic fun <init> (Lorg/intellij/markdown/ast/ASTNode;Ljava/lang/String;ZLcom/mikepenz/markdown/model/ReferenceLinkHandler;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lorg/intellij/markdown/ast/ASTNode;
+	public fun <init> (Lcom/mikepenz/markdown/parser/MarkdownNode$Document;Ljava/lang/String;ZLcom/mikepenz/markdown/model/ReferenceLinkHandler;)V
+	public synthetic fun <init> (Lcom/mikepenz/markdown/parser/MarkdownNode$Document;Ljava/lang/String;ZLcom/mikepenz/markdown/model/ReferenceLinkHandler;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/mikepenz/markdown/parser/MarkdownNode$Document;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Z
 	public final fun component4 ()Lcom/mikepenz/markdown/model/ReferenceLinkHandler;
-	public final fun copy (Lorg/intellij/markdown/ast/ASTNode;Ljava/lang/String;ZLcom/mikepenz/markdown/model/ReferenceLinkHandler;)Lcom/mikepenz/markdown/model/State$Success;
-	public static synthetic fun copy$default (Lcom/mikepenz/markdown/model/State$Success;Lorg/intellij/markdown/ast/ASTNode;Ljava/lang/String;ZLcom/mikepenz/markdown/model/ReferenceLinkHandler;ILjava/lang/Object;)Lcom/mikepenz/markdown/model/State$Success;
+	public final fun copy (Lcom/mikepenz/markdown/parser/MarkdownNode$Document;Ljava/lang/String;ZLcom/mikepenz/markdown/model/ReferenceLinkHandler;)Lcom/mikepenz/markdown/model/State$Success;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/model/State$Success;Lcom/mikepenz/markdown/parser/MarkdownNode$Document;Ljava/lang/String;ZLcom/mikepenz/markdown/model/ReferenceLinkHandler;ILjava/lang/Object;)Lcom/mikepenz/markdown/model/State$Success;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Ljava/lang/String;
 	public final fun getLinksLookedUp ()Z
-	public final fun getNode ()Lorg/intellij/markdown/ast/ASTNode;
+	public final fun getNode ()Lcom/mikepenz/markdown/parser/MarkdownNode$Document;
 	public fun getReferenceLinkHandler ()Lcom/mikepenz/markdown/model/ReferenceLinkHandler;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -974,8 +957,8 @@ public final class com/mikepenz/markdown/model/StreamingMarkdownState$Snapshot {
 }
 
 public final class com/mikepenz/markdown/model/StreamingMarkdownStateKt {
-	public static final fun collectAsStreamingMarkdownState (Lkotlinx/coroutines/flow/Flow;ZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Landroidx/compose/runtime/Composer;II)Lcom/mikepenz/markdown/model/StreamingMarkdownState;
-	public static final fun rememberStreamingMarkdownState (ZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Landroidx/compose/runtime/Composer;II)Lcom/mikepenz/markdown/model/StreamingMarkdownState;
+	public static final fun collectAsStreamingMarkdownState (Lkotlinx/coroutines/flow/Flow;ZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Landroidx/compose/runtime/Composer;II)Lcom/mikepenz/markdown/model/StreamingMarkdownState;
+	public static final fun rememberStreamingMarkdownState (ZLcom/mikepenz/markdown/parser/MarkdownEngine;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Landroidx/compose/runtime/Composer;II)Lcom/mikepenz/markdown/model/StreamingMarkdownState;
 }
 
 public final class com/mikepenz/markdown/parser/JetBrainsBlock : com/mikepenz/markdown/parser/MarkdownNode$CustomBlock {
@@ -1024,6 +1007,11 @@ public final class com/mikepenz/markdown/parser/JetBrainsMarkdownEngine : com/mi
 }
 
 public abstract interface class com/mikepenz/markdown/parser/LinkTarget {
+	public fun resolve (Lcom/mikepenz/markdown/model/ReferenceLinkHandler;)Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/LinkTarget$DefaultImpls {
+	public static fun resolve (Lcom/mikepenz/markdown/parser/LinkTarget;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;)Ljava/lang/String;
 }
 
 public final class com/mikepenz/markdown/parser/LinkTarget$Reference : com/mikepenz/markdown/parser/LinkTarget {
@@ -1035,6 +1023,7 @@ public final class com/mikepenz/markdown/parser/LinkTarget$Reference : com/mikep
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getLabel ()Ljava/lang/String;
 	public fun hashCode ()I
+	public fun resolve (Lcom/mikepenz/markdown/model/ReferenceLinkHandler;)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -1047,6 +1036,7 @@ public final class com/mikepenz/markdown/parser/LinkTarget$Url : com/mikepenz/ma
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDestination ()Ljava/lang/String;
 	public fun hashCode ()I
+	public fun resolve (Lcom/mikepenz/markdown/model/ReferenceLinkHandler;)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -1102,7 +1092,7 @@ public final class com/mikepenz/markdown/parser/MarkdownNode$BlockQuote : com/mi
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/mikepenz/markdown/parser/MarkdownNode$BulletList : com/mikepenz/markdown/parser/MarkdownNode$Block {
+public final class com/mikepenz/markdown/parser/MarkdownNode$BulletList : com/mikepenz/markdown/parser/MarkdownNode$ListBlock {
 	public static final field $stable I
 	public fun <init> (IILjava/util/List;)V
 	public final fun component1 ()I
@@ -1385,6 +1375,10 @@ public final class com/mikepenz/markdown/parser/MarkdownNode$LinkDefinition : co
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class com/mikepenz/markdown/parser/MarkdownNode$ListBlock : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public abstract fun getChildren ()Ljava/util/List;
+}
+
 public final class com/mikepenz/markdown/parser/MarkdownNode$ListItem : com/mikepenz/markdown/parser/MarkdownNode {
 	public static final field $stable I
 	public fun <init> (IILjava/lang/String;Ljava/lang/Boolean;Ljava/util/List;)V
@@ -1424,7 +1418,7 @@ public final class com/mikepenz/markdown/parser/MarkdownNode$Math : com/mikepenz
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/mikepenz/markdown/parser/MarkdownNode$OrderedList : com/mikepenz/markdown/parser/MarkdownNode$Block {
+public final class com/mikepenz/markdown/parser/MarkdownNode$OrderedList : com/mikepenz/markdown/parser/MarkdownNode$ListBlock {
 	public static final field $stable I
 	public fun <init> (IIILjava/util/List;)V
 	public final fun component1 ()I
@@ -1599,13 +1593,7 @@ public final class com/mikepenz/markdown/utils/EntityConverter {
 
 public final class com/mikepenz/markdown/utils/ExtensionsKt {
 	public static final field MARKDOWN_TAG_IMAGE_URL Ljava/lang/String;
-	public static final fun findAlertType (Lorg/intellij/markdown/ast/ASTNode;Ljava/lang/String;)Lcom/mikepenz/markdown/model/MarkdownAlertType;
 	public static final fun getCodeSpanStyle (Lcom/mikepenz/markdown/model/MarkdownTypography;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/text/SpanStyle;
-	public static final fun getUnescapedTextInNode (Lorg/intellij/markdown/ast/ASTNode;Ljava/lang/CharSequence;)Ljava/lang/String;
-	public static final fun mapAutoLinkToType (Ljava/util/List;Lorg/intellij/markdown/IElementType;)Ljava/util/List;
-	public static synthetic fun mapAutoLinkToType$default (Ljava/util/List;Lorg/intellij/markdown/IElementType;ILjava/lang/Object;)Ljava/util/List;
-	public static final fun resolveImageAlt (Lorg/intellij/markdown/ast/ASTNode;Ljava/lang/String;)Ljava/lang/String;
-	public static final fun resolveImageLink (Lorg/intellij/markdown/ast/ASTNode;Ljava/lang/String;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;)Ljava/lang/String;
 }
 
 public final class com/mikepenz/markdown/utils/LogCompositionsKt {

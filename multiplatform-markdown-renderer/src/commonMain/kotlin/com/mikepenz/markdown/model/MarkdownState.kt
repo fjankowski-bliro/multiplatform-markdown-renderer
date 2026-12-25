@@ -9,7 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalInspectionMode
-import com.mikepenz.markdown.utils.lookupLinkDefinition
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownNode
+import com.mikepenz.markdown.utils.lookupLinkDefinitions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -21,19 +24,13 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withContext
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.flavours.MarkdownFlavourDescriptor
-import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
-import org.intellij.markdown.parser.CancellationToken
-import org.intellij.markdown.parser.MarkdownParser
 
 /**
- * A [MarkdownState] that executes the parsing of the markdown content with the [MarkdownParser] asynchronously.
+ * A [MarkdownState] that executes the parsing of the markdown content with the [MarkdownEngine] asynchronously.
  *
  * @param content The markdown content to parse.
  * @param lookupLinks Whether to lookup links in the parsed tree or not.
- * @param flavour The [MarkdownFlavourDescriptor] to use for parsing.
- * @param parser The [MarkdownParser] to use for parsing.
+ * @param engine The [MarkdownEngine] to use for parsing.
  * @param referenceLinkHandler The [ReferenceLinkHandler] to use for storing links.
  * @param immediate Whether to parse the content immediately or not. (WARNING: This is not advised, as it will block the composition!)
  * @return A [MarkdownState] instance that will parse the content and emit the result to its [MarkdownState.state] flow.
@@ -43,19 +40,15 @@ fun rememberMarkdownState(
     content: String,
     lookupLinks: Boolean = true,
     retainState: Boolean = false,
-    flavour: MarkdownFlavourDescriptor = remember { GFMFlavourDescriptor() },
-    parser: MarkdownParser = remember(flavour) {
-        MarkdownParser(flavour = flavour, cancellationToken = CancellationToken.NonCancellable)
-    },
+    engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
     referenceLinkHandler: ReferenceLinkHandler = remember { ReferenceLinkHandlerImpl() },
     immediate: Boolean = LocalInspectionMode.current,
 ): MarkdownState {
-    val input = remember(content, lookupLinks, flavour, parser, referenceLinkHandler, retainState) {
+    val input = remember(content, lookupLinks, engine, referenceLinkHandler, retainState) {
         Input(
             content = content,
             lookupLinks = lookupLinks,
-            flavour = flavour,
-            parser = parser,
+            engine = engine,
             referenceLinkHandler = referenceLinkHandler,
             retainState = retainState,
         )
@@ -90,15 +83,14 @@ fun rememberMarkdownState(
 }
 
 /**
- * A [MarkdownState] that executes the parsing of the markdown content with the [MarkdownParser] asynchronously.
+ * A [MarkdownState] that executes the parsing of the markdown content with the [MarkdownEngine] asynchronously.
  * This version accepts a suspend function block that returns the markdown content, allowing for dynamic loading.
  *
  * @param keys Optional keys that determine when the block should be re-executed. When any key changes, the block will be called again.
  * @param block A suspend function that returns the markdown content to parse.
  * @param lookupLinks Whether to lookup links in the parsed tree or not.
  * @param retainState Whether to retain the state of the [MarkdownState] or not, when the input changes
- * @param flavour The [MarkdownFlavourDescriptor] to use for parsing.
- * @param parser The [MarkdownParser] to use for parsing.
+ * @param engine The [MarkdownEngine] to use for parsing.
  * @param referenceLinkHandler The [ReferenceLinkHandler] to use for storing links.
  * @return A [MarkdownState] instance that will parse the content and emit the result to its [MarkdownState.state] flow.
  */
@@ -107,19 +99,15 @@ fun rememberMarkdownState(
     vararg keys: Any?,
     lookupLinks: Boolean = true,
     retainState: Boolean = false,
-    flavour: MarkdownFlavourDescriptor = remember { GFMFlavourDescriptor() },
-    parser: MarkdownParser = remember(flavour) {
-        MarkdownParser(flavour, cancellationToken = CancellationToken.NonCancellable)
-    },
+    engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
     referenceLinkHandler: ReferenceLinkHandler = remember { ReferenceLinkHandlerImpl() },
     block: suspend () -> String,
 ): MarkdownState {
-    val input = remember(lookupLinks, flavour, parser, referenceLinkHandler, retainState) {
+    val input = remember(lookupLinks, engine, referenceLinkHandler, retainState) {
         Input(
             content = "",
             lookupLinks = lookupLinks,
-            flavour = flavour,
-            parser = parser,
+            engine = engine,
             referenceLinkHandler = referenceLinkHandler,
             retainState = retainState,
         )
@@ -143,8 +131,7 @@ fun rememberMarkdownState(
                     Input(
                         content = currentBlock(),
                         lookupLinks = lookupLinks,
-                        flavour = flavour,
-                        parser = parser,
+                        engine = engine,
                         referenceLinkHandler = referenceLinkHandler,
                         retainState = retainState,
                     )
@@ -157,7 +144,7 @@ fun rememberMarkdownState(
 }
 
 /**
- * Interface for a state that handles the parsing of markdown content with the [MarkdownParser].
+ * Interface for a state that handles the parsing of markdown content with the [MarkdownEngine].
  */
 @Stable
 interface MarkdownState {
@@ -175,7 +162,7 @@ interface MarkdownState {
 }
 
 /**
- * Implementation of [MarkdownState] that executes the parsing of the markdown content with the [MarkdownParser] asynchronously.
+ * Implementation of [MarkdownState] that executes the parsing of the markdown content with the [MarkdownEngine] asynchronously.
  */
 @Stable
 internal class MarkdownStateImpl(
@@ -223,10 +210,10 @@ internal class MarkdownStateImpl(
      */
     internal fun parseBlocking(): State {
         return try {
-            val parsedResult = input.parser.buildMarkdownTreeFromString(input.content as CharSequence)
+            val parsedResult = input.engine.parse(input.content)
             if (input.lookupLinks) {
                 val links = mutableMapOf<String, String?>()
-                lookupLinkDefinition(links, parsedResult, input.content, recursive = true)
+                lookupLinkDefinitions(links, parsedResult, input.content)
                 links.onEach { (key, value) -> input.referenceLinkHandler.store(key, value) }
                 linkStateFlow.value = links
             }
@@ -245,8 +232,7 @@ internal class MarkdownStateImpl(
  *
  * @param content The markdown content to parse.
  * @param lookupLinks Whether to lookup links in the parsed tree or not.
- * @param flavour The [MarkdownFlavourDescriptor] to use for parsing.
- * @param parser The [MarkdownParser] to use for parsing.
+ * @param engine The [MarkdownEngine] to use for parsing.
  * @param referenceLinkHandler The [ReferenceLinkHandler] to use for storing links.
  *
  * @return A [kotlinx.coroutines.flow.Flow] of [State] that will emit the parsing state.
@@ -254,8 +240,7 @@ internal class MarkdownStateImpl(
 fun parseMarkdownFlow(
     content: String,
     lookupLinks: Boolean = true,
-    flavour: MarkdownFlavourDescriptor = GFMFlavourDescriptor(),
-    parser: MarkdownParser = MarkdownParser(flavour, cancellationToken = CancellationToken.NonCancellable),
+    engine: MarkdownEngine = JetBrainsMarkdownEngine(),
     referenceLinkHandler: ReferenceLinkHandler = ReferenceLinkHandlerImpl(),
 ) = flow {
     emit(State.Loading(referenceLinkHandler))
@@ -263,8 +248,7 @@ fun parseMarkdownFlow(
         Input(
             content = content,
             lookupLinks = lookupLinks,
-            flavour = flavour,
-            parser = parser,
+            engine = engine,
             referenceLinkHandler = referenceLinkHandler,
         )
     )
@@ -284,8 +268,7 @@ fun parseMarkdownFlow(
  *
  * @param content The markdown content to parse.
  * @param lookupLinks Whether to lookup links in the parsed tree or not.
- * @param flavour The [MarkdownFlavourDescriptor] to use for parsing.
- * @param parser The [MarkdownParser] to use for parsing.
+ * @param engine The [MarkdownEngine] to use for parsing.
  * @param referenceLinkHandler The [ReferenceLinkHandler] to use for storing links.
  *
  * @return The resulting [State]; [State.Success] on success or [State.Error] on failure.
@@ -293,16 +276,14 @@ fun parseMarkdownFlow(
 fun parseMarkdown(
     content: String,
     lookupLinks: Boolean = true,
-    flavour: MarkdownFlavourDescriptor = GFMFlavourDescriptor(),
-    parser: MarkdownParser = MarkdownParser(flavour, cancellationToken = CancellationToken.NonCancellable),
+    engine: MarkdownEngine = JetBrainsMarkdownEngine(),
     referenceLinkHandler: ReferenceLinkHandler = ReferenceLinkHandlerImpl(),
 ): State {
     return MarkdownStateImpl(
         Input(
             content = content,
             lookupLinks = lookupLinks,
-            flavour = flavour,
-            parser = parser,
+            engine = engine,
             referenceLinkHandler = referenceLinkHandler,
         )
     ).parseBlocking()
@@ -314,8 +295,7 @@ fun parseMarkdown(
  *
  * @param lookupLinks Whether to lookup links in the parsed tree or not
  * @param retainState Whether to retain the state of the [MarkdownState] or not, when the input changes
- * @param flavour The [MarkdownFlavourDescriptor] to use for parsing.
- * @param parser The [MarkdownParser] to use for parsing.
+ * @param engine The [MarkdownEngine] to use for parsing.
  * @param referenceLinkHandler The [ReferenceLinkHandler] to use for storing links.
  *
  * @return A [Flow] of [State] that represents the parsed markdown state.
@@ -324,16 +304,14 @@ fun parseMarkdown(
 fun Flow<String>.asMarkdownState(
     lookupLinks: Boolean = true,
     retainState: Boolean = false,
-    flavour: MarkdownFlavourDescriptor = GFMFlavourDescriptor(),
-    parser: MarkdownParser = MarkdownParser(flavour, cancellationToken = CancellationToken.NonCancellable),
+    engine: MarkdownEngine = JetBrainsMarkdownEngine(),
     referenceLinkHandler: ReferenceLinkHandler = ReferenceLinkHandlerImpl(),
 ): Flow<State> {
     val markdownState = MarkdownStateImpl(
         Input(
             content = "",
             lookupLinks = lookupLinks,
-            flavour = flavour,
-            parser = parser,
+            engine = engine,
             referenceLinkHandler = referenceLinkHandler,
             retainState = retainState,
         )
@@ -343,8 +321,7 @@ fun Flow<String>.asMarkdownState(
             Input(
                 content = content,
                 lookupLinks = lookupLinks,
-                flavour = flavour,
-                parser = parser,
+                engine = engine,
                 referenceLinkHandler = referenceLinkHandler,
                 retainState = retainState,
             )
@@ -364,8 +341,7 @@ fun Flow<String>.asMarkdownState(
  *
  * @param content The markdown content to parse.
  * @param lookupLinks Whether to lookup links in the parsed tree or not.
- * @param flavour The [MarkdownFlavourDescriptor] to use for parsing.
- * @param parser The [MarkdownParser] to use for parsing.
+ * @param engine The [MarkdownEngine] to use for parsing.
  * @param referenceLinkHandler The [ReferenceLinkHandler] to use for storing links.
  * @param retainState Whether to retain the state of the [MarkdownState] or not, when the input changes
  */
@@ -373,8 +349,7 @@ fun Flow<String>.asMarkdownState(
 data class Input(
     val content: String,
     val lookupLinks: Boolean,
-    val flavour: MarkdownFlavourDescriptor,
-    val parser: MarkdownParser,
+    val engine: MarkdownEngine,
     val referenceLinkHandler: ReferenceLinkHandler,
     val retainState: Boolean = false,
 ) {
@@ -386,8 +361,7 @@ data class Input(
 
         if (lookupLinks != other.lookupLinks) return false
         if (content != other.content) return false
-        if (flavour != other.flavour) return false
-        if (parser != other.parser) return false
+        if (engine != other.engine) return false
         if (referenceLinkHandler != other.referenceLinkHandler) return false
         if (retainState != other.retainState) return false
 
@@ -397,8 +371,7 @@ data class Input(
     override fun hashCode(): Int {
         var result = lookupLinks.hashCode()
         result = 31 * result + content.hashCode()
-        result = 31 * result + flavour.hashCode()
-        result = 31 * result + parser.hashCode()
+        result = 31 * result + engine.hashCode()
         result = 31 * result + referenceLinkHandler.hashCode()
         result = 31 * result + retainState.hashCode()
         return result
@@ -423,7 +396,7 @@ sealed interface State {
     /** The parsing was successful. */
     @Immutable
     data class Success(
-        val node: ASTNode,
+        val node: MarkdownNode.Document,
         val content: String,
         val linksLookedUp: Boolean,
         override val referenceLinkHandler: ReferenceLinkHandler = ReferenceLinkHandlerImpl(),

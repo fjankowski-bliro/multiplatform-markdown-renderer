@@ -49,17 +49,14 @@ import com.mikepenz.markdown.compose.extendedspans.drawBehind
 import com.mikepenz.markdown.model.ImageTransformer
 import com.mikepenz.markdown.model.ImageWidth
 import com.mikepenz.markdown.model.MarkdownAnnotatorConfig
+import com.mikepenz.markdown.parser.MarkdownNode
 import com.mikepenz.markdown.utils.MARKDOWN_TAG_IMAGE_URL
 import com.mikepenz.markdown.utils.toPxOrZero
-import org.intellij.markdown.IElementType
-import org.intellij.markdown.MarkdownElementTypes
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.ast.findChildOfType
 
 @Composable
 fun MarkdownText(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalMarkdownTypography.current.text,
 ) {
@@ -69,18 +66,16 @@ fun MarkdownText(
 @Composable
 fun MarkdownText(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode,
     style: TextStyle,
     modifier: Modifier = Modifier,
-    contentChildType: IElementType? = null,
     annotatorSettings: AnnotatorSettings = annotatorSettings(),
 ) {
-    val childNode = contentChildType?.run(node::findChildOfType) ?: node
     val styledText = buildAnnotatedString {
         pushStyle(style.toSpanStyle())
         buildMarkdownAnnotatedString(
             content = content,
-            node = childNode,
+            node = node,
             annotatorSettings = annotatorSettings
         )
         pop()
@@ -92,7 +87,7 @@ fun MarkdownText(
 @Composable
 fun MarkdownText(
     content: AnnotatedString,
-    node: ASTNode,
+    node: MarkdownNode,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalMarkdownTypography.current.text,
     extendedSpans: ExtendedSpans? = LocalMarkdownExtendedSpans.current.extendedSpans?.invoke(),
@@ -112,7 +107,7 @@ fun MarkdownText(
 @Composable
 fun MarkdownText(
     content: AnnotatedString,
-    node: ASTNode,
+    node: MarkdownNode,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalMarkdownTypography.current.text,
     onTextLayout: ((TextLayoutResult, Color?) -> Unit)?,
@@ -263,17 +258,10 @@ fun MarkdownText(
     }
 }
 
-internal fun collectImageNodes(root: ASTNode): List<ASTNode> {
-    val list = mutableListOf<ASTNode>()
-    fun visit(n: ASTNode) {
-        if (n.type == MarkdownElementTypes.IMAGE) list += n
-        n.children.forEach { visit(it) }
-    }
-    visit(root)
-    return list
-}
+internal fun collectImageNodes(node: MarkdownNode): List<MarkdownNode.Image> =
+    if (node is MarkdownNode.Image) listOf(node) else node.children.flatMap(::collectImageNodes)
 
-internal data class BlockImageRange(val url: String, val start: Int, val end: Int, val imageNode: ASTNode?)
+internal data class BlockImageRange(val url: String, val start: Int, val end: Int, val imageNode: MarkdownNode.Image?)
 
 @Composable
 private fun BlockFallbackImage(url: String) {
@@ -292,7 +280,7 @@ private fun BlockFallbackImage(url: String) {
 
 internal fun buildImageInlineContent(
     content: AnnotatedString,
-    node: ASTNode,
+    node: MarkdownNode,
     transformer: ImageTransformer,
     density: Density,
     containerSize: Size,
@@ -301,7 +289,7 @@ internal fun buildImageInlineContent(
     defaultImageSize: Size = Size.Unspecified,
     lineHeightPx: Float = 0f,
     inlineImageAsBlock: Boolean = true,
-    imageNodes: List<ASTNode> = emptyList(),
+    imageNodes: List<MarkdownNode.Image> = emptyList(),
     onBlockImage: ((BlockImageRange) -> Unit)? = null,
     imageSizeChanged: ((link: String, Size) -> Unit)? = null,
 ): Map<String, InlineTextContent> {
@@ -372,7 +360,7 @@ internal fun buildImageInlineContent(
 @Composable
 private fun MarkdownInlineImageWithSize(
     link: String,
-    node: ASTNode,
+    node: MarkdownNode,
     transformer: ImageTransformer,
     density: Density,
     onSizeDetected: (Size) -> Unit,

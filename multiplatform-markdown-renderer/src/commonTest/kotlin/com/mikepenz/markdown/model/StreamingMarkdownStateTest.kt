@@ -6,11 +6,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import org.intellij.markdown.MarkdownElementTypes
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
-import org.intellij.markdown.parser.CancellationToken
-import org.intellij.markdown.parser.MarkdownParser
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownNode
+import com.mikepenz.markdown.parser.MarkdownNode.Paragraph
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -39,7 +37,7 @@ class StreamingMarkdownStateTest {
         assertEquals("draft", state.content.toString())
         assertSame(returned, state.snapshot.value)
         assertTrue(returned.stableAst.isEmpty())
-        assertEquals(listOf(MarkdownElementTypes.PARAGRAPH), returned.unstableAstTail.types())
+        assertEquals(listOf(Paragraph::class), returned.unstableAstTail.types())
     }
 
     @Test
@@ -47,15 +45,15 @@ class StreamingMarkdownStateTest {
         val state = streamingState()
 
         val completed = state.append("first paragraph\n\n")
-        val stableParagraph = completed.stableAst.single { it.type == MarkdownElementTypes.PARAGRAPH }
+        val stableParagraph = completed.stableAst.single { it is Paragraph }
         val contentReference = state.content
 
         val withTail = state.append("second paragraph")
 
         assertEquals("first paragraph\n\nsecond paragraph", state.content.toString())
         assertSame(contentReference, state.content)
-        assertSame(stableParagraph, withTail.stableAst.single { it.type == MarkdownElementTypes.PARAGRAPH })
-        assertEquals(listOf(MarkdownElementTypes.PARAGRAPH), withTail.unstableAstTail.types())
+        assertSame(stableParagraph, withTail.stableAst.single { it is Paragraph })
+        assertEquals(listOf(Paragraph::class), withTail.unstableAstTail.types())
     }
 
     @Test
@@ -90,10 +88,10 @@ class StreamingMarkdownStateTest {
         assertSame(stableSnapshot, snapshots[1])
         assertSame(tailSnapshot, snapshots[2])
         assertSame(tailSnapshot, state.snapshot.value)
-        assertTrue(snapshots[1].stableAst.any { it.type == MarkdownElementTypes.PARAGRAPH })
+        assertTrue(snapshots[1].stableAst.any { it is Paragraph })
         assertTrue(snapshots[1].unstableAstTail.isEmpty())
-        assertTrue(snapshots[2].stableAst.any { it.type == MarkdownElementTypes.PARAGRAPH })
-        assertEquals(listOf(MarkdownElementTypes.PARAGRAPH), snapshots[2].unstableAstTail.types())
+        assertTrue(snapshots[2].stableAst.any { it is Paragraph })
+        assertEquals(listOf(Paragraph::class), snapshots[2].unstableAstTail.types())
     }
 
     @Test
@@ -189,22 +187,29 @@ class StreamingMarkdownStateTest {
         assertTrue(state.links.value.isEmpty())
     }
 
+    @Test
+    fun linksAreFoundByTheirTextInBrackets() {
+        val markdown = "[*a*](u1) ![b](u2) <http://c.d> http://e.f <g@h.i> [j\\*](u3) [k][l]\n\n> [L &amp;]: u4"
+        val state = parseMarkdown(markdown) as State.Success
+        val links = mapOf("[*a*]" to "u1", "[b]" to "u2", "http://c.d" to "http://c.d", "[j*]" to "u3", "[L &amp;]" to "u4")
+        links.forEach { (label, url) -> assertEquals(url, state.referenceLinkHandler.find(label), label) }
+        assertEquals("", state.referenceLinkHandler.find("http://e.f"))
+    }
+
     private fun streamingState(
         lookupLinks: Boolean = true,
         referenceLinkHandler: ReferenceLinkHandler = ReferenceLinkHandlerImpl(),
     ): StreamingMarkdownStateImpl {
-        val flavour = GFMFlavourDescriptor()
         return StreamingMarkdownStateImpl(
             Input(
                 content = "",
                 lookupLinks = lookupLinks,
-                flavour = flavour,
-                parser = MarkdownParser(flavour, cancellationToken = CancellationToken.NonCancellable),
+                engine = JetBrainsMarkdownEngine(),
                 referenceLinkHandler = referenceLinkHandler,
                 retainState = true,
             )
         )
     }
 
-    private fun List<ASTNode>.types() = map { it.type }
+    private fun List<MarkdownNode>.types() = map { it::class }
 }

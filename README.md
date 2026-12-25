@@ -414,9 +414,9 @@ ones.
 Markdown(
     content,
     annotator = markdownAnnotator { content, child ->
-        if (child.type == GFMElementTypes.STRIKETHROUGH) {
+        if (child is MarkdownNode.Strikethrough) {
             append("Replaced you :)")
-            true // return true to consume this ASTNode child
+            true // return true to consume this node
         } else false
     }
 )
@@ -426,12 +426,12 @@ Markdown(
 
 ```kotlin
 // Use the bullet list symbol from the original markdown
-CompositionLocalProvider(LocalBulletListHandler provides { type, bullet, index, listNumber, depth -> "$bullet " }) {
+CompositionLocalProvider(LocalBulletListHandler provides { ordered, bullet, index, listNumber, depth -> "$bullet " }) {
     Markdown(content)
 }
 
 // Replace the ordered list symbol with `A.)` instead.
-CompositionLocalProvider(LocalOrderedListHandler provides { type, bullet, index, listNumber, depth -> "A.) " }) {
+CompositionLocalProvider(LocalOrderedListHandler provides { ordered, bullet, index, listNumber, depth -> "A.) " }) {
     Markdown(content, Modifier.fillMaxSize().padding(16.dp).verticalScroll(scrollState))
 }
 ```
@@ -443,20 +443,20 @@ This can be done by providing the components `MarkdownComponents` to the `Markdo
 
 Use the `markdownComponents()` to keep defaults for non overwritten components.
 
-The `MarkdownComponent` will expose access to
-the `content: String`, `node: ASTNode`, `typography: MarkdownTypography`,
-offering full flexibility.
+A `MarkdownComponent` has access to the `content: String`, the `node` to render, and the
+`typography: MarkdownTypography`, offering full flexibility. The type of the `node` depends on the
+component, e.g. `MarkdownNode.Heading` with its `level` for headings.
 
 ```kotlin
 // Simple adjusted paragraph with different Modifier.
-val customParagraphComponent: MarkdownComponent = {
+val customParagraphComponent: MarkdownComponent<MarkdownNode.Paragraph> = {
     Box(modifier = Modifier.fillMaxWidth()) {
         MarkdownParagraph(it.content, it.node, Modifier.align(Alignment.CenterEnd))
     }
 }
 
 // Full custom paragraph example 
-val customParagraphComponentComplex: MarkdownComponent = {
+val customParagraphComponentComplex: MarkdownComponent<MarkdownNode.Paragraph> = {
     // build a styled paragraph. (util function provided by the library)
     val styledText = buildAnnotatedString {
         pushStyle(LocalMarkdownTypography.current.paragraph.toSpanStyle())
@@ -484,9 +484,9 @@ Another example to of a custom component is changing the rendering of an unorder
 
 ```kotlin
 // Define a custom component for rendering unordered list items in Markdown
-val customUnorderedListComponent: MarkdownComponent = {
+val customUnorderedListComponent: MarkdownComponent<MarkdownNode.BulletList> = {
     // Use the MarkdownListItems composable to render the list items
-    MarkdownListItems(it.content, it.node, depth = 0) { startNumber, index, child ->
+    MarkdownListItems(it.content, it.node, depth = 0) { index, listNumber, item ->
         // Render an icon for the bullet point with a green tint
         Icon(
             imageVector = icon,
@@ -505,6 +505,19 @@ Markdown(
     )
 )
 ```
+
+### Configure the parser
+
+By default, markdown is parsed as GitHub Flavored Markdown with
+[JetBrains Markdown](https://github.com/JetBrains/markdown/). Pass an `engine` to `Markdown`,
+`rememberMarkdownState` or `rememberStreamingMarkdownState` to use another flavour:
+
+```kotlin
+val engine = remember { JetBrainsMarkdownEngine(CommonMarkFlavourDescriptor()) }
+Markdown(content, engine = engine)
+```
+
+To use a different parser, implement `MarkdownEngine`, which turns text into `MarkdownNode`s.
 
 ### Table Support
 

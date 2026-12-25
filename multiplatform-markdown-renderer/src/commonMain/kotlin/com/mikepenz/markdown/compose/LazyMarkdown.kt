@@ -40,10 +40,10 @@ fun LazyMarkdownSuccess(
         items(
             items = nodes,
             // Use the node's start offset as a key for stable item identity
-            key = { node -> node.startOffset },
+            key = { node -> node.start },
             // contentType lets the lazy layout reuse compositions across items
             // of the same markdown element type (e.g. paragraph after paragraph).
-            contentType = { node -> node.type }
+            contentType = { node -> node::class }
         ) { node ->
             MarkdownElement(node, components, state.content)
         }
@@ -70,8 +70,8 @@ fun LazyMarkdownSuccess(
     ) {
         items(
             items = nodes,
-            key = { node -> node.startOffset },
-            contentType = { node -> node.type }
+            key = { node -> node.start },
+            contentType = { node -> node::class }
         ) { node ->
             MarkdownElementInternal(node, components, content)
         }

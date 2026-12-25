@@ -2,6 +2,7 @@ package com.mikepenz.markdown.parser
 
 import androidx.compose.runtime.Immutable
 import com.mikepenz.markdown.model.MarkdownAlertType
+import com.mikepenz.markdown.model.ReferenceLinkHandler
 
 /**
  * A parsed piece of markdown, independent of the parser that produced it.
@@ -90,12 +91,18 @@ sealed interface MarkdownNode {
         override val children: List<Block>,
     ) : Block
 
+    /** A [BulletList] or an [OrderedList]. */
+    @Immutable
+    sealed interface ListBlock : Block {
+        override val children: List<ListItem>
+    }
+
     @Immutable
     data class BulletList(
         override val start: Int,
         override val end: Int,
         override val children: List<ListItem>,
-    ) : Block
+    ) : ListBlock
 
     /** @param firstNumber The number of the first item, the numbers of all others are ignored. */
     @Immutable
@@ -104,7 +111,7 @@ sealed interface MarkdownNode {
         override val end: Int,
         val firstNumber: Int,
         override val children: List<ListItem>,
-    ) : Block
+    ) : ListBlock
 
     /**
      * @param marker The marker as written, without spaces, e.g. `-` or `3)`.
@@ -139,6 +146,7 @@ sealed interface MarkdownNode {
         val code: String,
     ) : Block
 
+    /** @param rows Each with as many cells as the [header]. */
     @Immutable
     data class Table(
         override val start: Int,
@@ -298,6 +306,13 @@ sealed interface MarkdownNode {
 /** Where a link or image points to. */
 @Immutable
 sealed interface LinkTarget {
+    /** The address, or `null` if there is none or [referenceLinkHandler] doesn't know it. */
+    fun resolve(referenceLinkHandler: ReferenceLinkHandler?): String? = when (this) {
+        is Url -> destination
+        // Handlers expect labels with their brackets
+        is Reference -> referenceLinkHandler?.find("[$label]")
+    }?.takeIf { it.isNotEmpty() }
+
     /** @param destination The address, with `mailto:` for email addresses. */
     @Immutable
     data class Url(val destination: String) : LinkTarget

@@ -23,14 +23,12 @@ import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.LocalMarkdownPadding
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.MarkdownElement
-import org.intellij.markdown.MarkdownElementTypes
-import org.intellij.markdown.MarkdownTokenTypes.Companion.EOL
-import org.intellij.markdown.ast.ASTNode
+import com.mikepenz.markdown.parser.MarkdownNode
 
 @Composable
 fun MarkdownBlockQuote(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.BlockQuote,
     style: TextStyle = LocalMarkdownTypography.current.quote,
 ) {
     val blockQuoteColor = if (style.color.isSpecified) {
@@ -65,32 +63,32 @@ fun MarkdownBlockQuote(
                 else -> blockQuoteText.calculateTopPadding() + blockQuoteText.calculateBottomPadding()
             }
         }
-        var priorNestedQuote = false
-        node.children.onEachIndexed { index, child ->
+        Spacer(Modifier.height(blockQuoteText.calculateTopPadding()))
+        node.children.forEachIndexed { index, child ->
+            val previous = node.children.getOrNull(index - 1)
             // Stable key by source offset gives each child its own slot and
             // keeps recompositions isolated when a sibling changes.
-            key(child.startOffset) {
-                if (child.type == MarkdownElementTypes.BLOCK_QUOTE) {
-                    // if block quote is nested, and comes after non block quote, add padding
-                    if (!priorNestedQuote && index != 0) Spacer(Modifier.height(blockQuoteText.calculateBottomPadding()))
+            key(child.start) {
+                if (previous != null) {
+                    repeat(content.substring(previous.end, child.start).count { it == '\n' }) {
+                        Spacer(Modifier.height(blockQuoteEmptyLineHeight))
+                    }
+                }
+                // nested quotes are set apart from what comes before and after them
+                if (previous is MarkdownNode.BlockQuote) Spacer(Modifier.height(blockQuoteText.calculateTopPadding()))
+                if (child is MarkdownNode.BlockQuote) {
+                    Spacer(Modifier.height(blockQuoteText.calculateBottomPadding()))
                     MarkdownBlockQuote(content = content, node = child, style = style)
-                    priorNestedQuote = true
-                } else if (child.type == EOL) {
-                    Spacer(Modifier.height(blockQuoteEmptyLineHeight))
                 } else {
-                    // if first item either completely, or after a nested quote, add top padding
-                    if (index == 0 || priorNestedQuote) Spacer(Modifier.height(blockQuoteText.calculateTopPadding()))
-                    priorNestedQuote = false
                     MarkdownElement(
                         node = child,
                         components = markdownComponents,
                         content = content,
                         includeSpacer = false
                     )
-                    // if last item, add bottom padding
-                    if (index == node.children.lastIndex) Spacer(Modifier.height(blockQuoteText.calculateBottomPadding()))
                 }
             }
         }
+        if (node.children.lastOrNull() !is MarkdownNode.BlockQuote) Spacer(Modifier.height(blockQuoteText.calculateBottomPadding()))
     }
 }
