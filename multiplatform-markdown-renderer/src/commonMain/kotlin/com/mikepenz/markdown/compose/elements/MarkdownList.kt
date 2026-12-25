@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
@@ -39,6 +40,7 @@ import org.intellij.markdown.MarkdownTokenTypes.Companion.LIST_BULLET
 import org.intellij.markdown.MarkdownTokenTypes.Companion.LIST_NUMBER
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.findChildOfType
+import org.intellij.markdown.ast.getTextInNode
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes.CHECK_BOX
 
 /** key used to store the current depth in the [MarkdownComponentModel.extra] */
@@ -78,7 +80,10 @@ fun MarkdownListItems(
         // Retrieve initial list number to determine the starting number for ordered lists
         // https://spec.commonmark.org/0.31.2/#start-number
         val initialListNumber = node.findChildOfType(MarkdownElementTypes.LIST_ITEM)
-            ?.getUnescapedTextInNode(content)
+            ?.findChildOfType(LIST_NUMBER)
+            ?.getTextInNode(content)
+            ?.toString()
+            ?.trim()
             ?.takeWhile(Char::isDigit)
             ?.toIntOrNull()
             ?: 1
@@ -209,12 +214,23 @@ private fun MarkdownNestedListItem(
         }
 
         else -> {
-            MarkdownElement(
-                node = nestedChild,
-                components = markdownComponents,
-                content = content,
-                includeSpacer = false
-            )
+            // the paragraphs of a list item take the `list` style
+            val typography = LocalMarkdownTypography.current
+            val itemTypography = remember(typography, nestedChild.type) {
+                if (nestedChild.type == MarkdownElementTypes.PARAGRAPH && typography.list != typography.paragraph) {
+                    object : MarkdownTypography by typography {
+                        override val paragraph = typography.list
+                    }
+                } else typography
+            }
+            CompositionLocalProvider(LocalMarkdownTypography provides itemTypography) {
+                MarkdownElement(
+                    node = nestedChild,
+                    components = markdownComponents,
+                    content = content,
+                    includeSpacer = false
+                )
+            }
         }
     }
 }

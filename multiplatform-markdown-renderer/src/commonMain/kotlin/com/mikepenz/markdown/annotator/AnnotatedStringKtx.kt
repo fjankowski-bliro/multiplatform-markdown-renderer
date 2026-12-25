@@ -17,6 +17,8 @@ import com.mikepenz.markdown.model.ReferenceLinkHandler
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.utils.MARKDOWN_TAG_IMAGE_URL
 import com.mikepenz.markdown.utils.PLAIN_SOURCE
+import com.mikepenz.markdown.utils.findLinkDestination
+import com.mikepenz.markdown.utils.getDecodedTextInNode
 import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import com.mikepenz.markdown.utils.innerList
 import com.mikepenz.markdown.utils.isNestedTooDeep
@@ -144,7 +146,7 @@ fun AnnotatedString.Builder.appendMarkdownLink(
         return
     }
     val text = linkText.firstOrNull()?.getUnescapedTextInNode(content)
-    val destination = node.findChildOfType(MarkdownElementTypes.LINK_DESTINATION)?.getUnescapedTextInNode(content)
+    val destination = node.findLinkDestination(content)
     val linkLabel = node.findChildOfType(MarkdownElementTypes.LINK_LABEL)?.getUnescapedTextInNode(content)
     val annotation = destination ?: linkLabel
 
@@ -224,10 +226,13 @@ fun AnnotatedString.Builder.appendAutoLink(
         it.type.name == MarkdownElementTypes.AUTOLINK.name
     } ?: node
     val destination = targetNode.getUnescapedTextInNode(content)
+    val text = targetNode.getDecodedTextInNode(content)
+    // GFM: a `www.` autolink is an http link, without a scheme there is nothing to open it with
+    val url = if (text.startsWith("www.", ignoreCase = true)) "http://$text" else text
 
     annotatorSettings.referenceLinkHandler?.store(destination, destination)
-    withLink(LinkAnnotation.Url(destination, annotatorSettings.linkTextSpanStyle, linkInteractionListener = annotatorSettings.linkInteractionListener)) {
-        append(destination)
+    withLink(LinkAnnotation.Url(url, annotatorSettings.linkTextSpanStyle, linkInteractionListener = annotatorSettings.linkInteractionListener)) {
+        append(text)
     }
 }
 
@@ -382,13 +387,13 @@ fun AnnotatedString.Builder.buildMarkdownAnnotatedString(
                     }
 
                     // Token Types
-                    MarkdownTokenTypes.TEXT -> append(child.getUnescapedTextInNode(content))
+                    MarkdownTokenTypes.TEXT -> append(child.getDecodedTextInNode(content))
                     MarkdownTokenTypes.EMAIL_AUTOLINK -> if (parentType == MarkdownElementTypes.LINK_TEXT) {
                         append(child.getUnescapedTextInNode(content))
                     } else appendEmailAutoLink(content, child, annotatorSettings)
 
                     GFMTokenTypes.GFM_AUTOLINK -> if (parentType == MarkdownElementTypes.LINK_TEXT) {
-                        append(child.getUnescapedTextInNode(content))
+                        append(child.getDecodedTextInNode(content))
                     } else appendAutoLink(content, child, annotatorSettings)
 
                     GFMTokenTypes.DOLLAR -> append('$')

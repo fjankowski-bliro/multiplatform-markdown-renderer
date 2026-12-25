@@ -76,7 +76,8 @@ fun MarkdownAlert(
         modifier = Modifier
             .semantics { contentDescription = a11yLabels.alert(title) }
             .drawBehind {
-                val x = bar.calculateStartPadding(LayoutDirection.Ltr).toPx()
+                val barStart = bar.calculateStartPadding(layoutDirection).toPx()
+                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - barStart else barStart
                 drawLine(
                     color = accent,
                     strokeWidth = barThickness.toPx(),

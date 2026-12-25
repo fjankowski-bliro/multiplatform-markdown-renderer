@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import com.mikepenz.markdown.compose.MarkdownSuccess
 import com.mikepenz.markdown.compose.StreamingMarkdownSuccess
+import com.mikepenz.markdown.compose.components.CurrentComponentsBridge
+import com.mikepenz.markdown.compose.components.MarkdownComponent
 import com.mikepenz.markdown.compose.components.MarkdownComponents
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.m2.elements.MarkdownCheckBox
@@ -56,10 +59,64 @@ import org.intellij.markdown.parser.MarkdownParser
  * @param components The [MarkdownComponents] to use for custom components.
  * @param animations The [MarkdownAnimations] to use for animations.
  * @param referenceLinkHandler The reference link handler to be used for handling links.
+ * @param lookupLinks Whether to lookup links in the parsed tree or not.
+ * @param retainState Whether to keep showing the previous content while changed content is parsed, instead of [loading].
+ *                    Set this to true for text which updates, such as a streamed reply.
+ * @param immediate Whether to parse the content immediately, blocking the composition. True by default in inspection mode only.
  * @param loading Composable function to display while loading.
  * @param success A composable function to be displayed with the markdown content. It receives the modifier, state and components as parameters. By default this is a [Column].
  * @param error Composable function to display on error.
  */
+@Composable
+fun Markdown(
+    content: String,
+    colors: MarkdownColors = markdownColor(),
+    typography: MarkdownTypography = markdownTypography(),
+    modifier: Modifier = Modifier.fillMaxSize(),
+    padding: MarkdownPadding = markdownPadding(),
+    dimens: MarkdownDimens = markdownDimens(),
+    flavour: MarkdownFlavourDescriptor = remember { GFMFlavourDescriptor() },
+    parser: MarkdownParser = remember(flavour) { MarkdownParser(flavour, cancellationToken = CancellationToken.NonCancellable) },
+    imageTransformer: ImageTransformer = remember { NoOpImageTransformerImpl() },
+    annotator: MarkdownAnnotator = markdownAnnotator(),
+    extendedSpans: MarkdownExtendedSpans = markdownExtendedSpans(),
+    inlineContent: MarkdownInlineContent = markdownInlineContent(),
+    components: MarkdownComponents = markdownComponents(checkbox = { MarkdownCheckBox(it.content, it.node, it.typography.text) }),
+    animations: MarkdownAnimations = markdownAnimations(),
+    referenceLinkHandler: ReferenceLinkHandler = remember(content) { ReferenceLinkHandlerImpl() },
+    lookupLinks: Boolean = true,
+    retainState: Boolean = false,
+    immediate: Boolean = LocalInspectionMode.current,
+    loading: @Composable (modifier: Modifier) -> Unit = { Box(modifier) },
+    success: @Composable (state: State.Success, components: MarkdownComponents, modifier: Modifier) -> Unit = { state, components, modifier ->
+        MarkdownSuccess(state = state, components = components, modifier = modifier)
+    },
+    error: @Composable (modifier: Modifier) -> Unit = { Box(modifier) },
+) = com.mikepenz.markdown.compose.Markdown(
+    content = content,
+    colors = colors,
+    typography = typography,
+    modifier = modifier,
+    padding = padding,
+    dimens = dimens,
+    flavour = flavour,
+    parser = parser,
+    imageTransformer = imageTransformer,
+    annotator = annotator,
+    extendedSpans = extendedSpans,
+    inlineContent = inlineContent,
+    components = components.withMaterialCheckbox(),
+    animations = animations,
+    referenceLinkHandler = referenceLinkHandler,
+    lookupLinks = lookupLinks,
+    retainState = retainState,
+    immediate = immediate,
+    loading = loading,
+    success = success,
+    error = error,
+)
+
+@Deprecated(message = "Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
 @Composable
 fun Markdown(
     content: String,
@@ -95,7 +152,7 @@ fun Markdown(
     annotator = annotator,
     extendedSpans = extendedSpans,
     inlineContent = inlineContent,
-    components = components,
+    components = components.withMaterialCheckbox(),
     animations = animations,
     referenceLinkHandler = referenceLinkHandler,
     loading = loading,
@@ -152,7 +209,7 @@ fun Markdown(
     annotator = annotator,
     extendedSpans = extendedSpans,
     inlineContent = inlineContent,
-    components = components,
+    components = components.withMaterialCheckbox(),
     animations = animations,
     loading = loading,
     success = success,
@@ -190,7 +247,7 @@ fun Markdown(
     annotator = annotator,
     extendedSpans = extendedSpans,
     inlineContent = inlineContent,
-    components = components,
+    components = components.withMaterialCheckbox(),
     animations = animations,
     success = success,
 )
@@ -244,9 +301,23 @@ fun Markdown(
     annotator = annotator,
     extendedSpans = extendedSpans,
     inlineContent = inlineContent,
-    components = components,
+    components = components.withMaterialCheckbox(),
     animations = animations,
     loading = loading,
     success = success,
     error = error,
 )
+
+/** Swaps the core text checkbox for the Material one, so apps which set other components keep it. */
+@Composable
+private fun MarkdownComponents.withMaterialCheckbox(): MarkdownComponents = remember(this) {
+    val source = this
+    object : MarkdownComponents by this {
+        // decided inside the lambda: one which captures nothing is added to the public API by the Compose compiler
+        override val checkbox: MarkdownComponent = {
+            // read on every use: a custom implementation may back it with state
+            val set = source.checkbox
+            if (set === CurrentComponentsBridge.checkbox) MarkdownCheckBox(it.content, it.node, it.typography.text) else set(it)
+        }
+    }
+}

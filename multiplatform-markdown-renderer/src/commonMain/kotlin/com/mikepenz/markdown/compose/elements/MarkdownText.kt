@@ -1,6 +1,7 @@
 package com.mikepenz.markdown.compose.elements
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.InlineTextContent
@@ -18,9 +19,12 @@ import androidx.compose.ui.geometry.isUnspecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -42,6 +46,7 @@ import com.mikepenz.markdown.compose.LocalMarkdownExtendedSpans
 import com.mikepenz.markdown.compose.LocalMarkdownInlineContent
 import com.mikepenz.markdown.compose.LocalMarkdownMergingAncestor
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
+import com.mikepenz.markdown.compose.LocalReferenceLinkHandler
 import com.mikepenz.markdown.compose.components.MarkdownComponentModel
 import com.mikepenz.markdown.compose.elements.material.MarkdownBasicText
 import com.mikepenz.markdown.compose.extendedspans.ExtendedSpans
@@ -52,6 +57,7 @@ import com.mikepenz.markdown.model.MarkdownAnnotatorConfig
 import com.mikepenz.markdown.utils.MARKDOWN_TAG_IMAGE_URL
 import com.mikepenz.markdown.utils.isNestedTooDeep
 import com.mikepenz.markdown.utils.preOrder
+import com.mikepenz.markdown.utils.resolveImageLink
 import com.mikepenz.markdown.utils.toPxOrZero
 import org.intellij.markdown.IElementType
 import org.intellij.markdown.MarkdownElementTypes
@@ -146,7 +152,11 @@ fun MarkdownText(
     }
 
     val inlineImageAsBlock = annotatorConfig.inlineImageAsBlock
-    val imageNodes = remember(node) { collectImageNodes(node) }
+    // Block images are matched by position, so only the images the annotator could resolve count.
+    val referenceLinkHandler = if (sourceContent != null) LocalReferenceLinkHandler.current else null
+    val imageNodes = remember(node, content) {
+        collectImageNodes(node).filter { sourceContent == null || it.resolveImageLink(sourceContent, referenceLinkHandler) != null }
+    }
     // Wrap the build in derivedStateOf so chatty image-size updates from
     // imageSizeByLink only invalidate downstream when the resolved content
     // or block-range list actually changes.
@@ -200,12 +210,14 @@ fun MarkdownText(
     val textSegment: @Composable (AnnotatedString, Modifier) -> Unit = { segment, segmentModifier ->
         // Apply ExtendedSpans per-segment so the (0..0) marker the extender
         // adds is preserved in each rendered slice and `drawBehind` aligns
-        // with the segment's own text layout.
-        val extended = if (extendedSpans != null) {
-            remember(segment) { extendedSpans.extend(segment) }
+        // with the segment's own text layout. Each segment needs its own instance,
+        // as an instance holds the draw instructions of a single text layout.
+        val segmentSpans = remember(extendedSpans) { extendedSpans?.copy() }
+        val extended = if (segmentSpans != null) {
+            remember(segment, segmentSpans) { segmentSpans.extend(segment) }
         } else segment
-        val segmentDrawModifier = if (extendedSpans != null) {
-            segmentModifier.drawBehind(extendedSpans)
+        val segmentDrawModifier = if (segmentSpans != null) {
+            segmentModifier.drawBehind(segmentSpans)
         } else segmentModifier
         val hasSegmentLinks = segment.getLinkAnnotations(0, segment.length).isNotEmpty()
         // #569: a paragraph with links merges so TalkBack reads it. Inside a list item the item merges instead (#668),
@@ -222,7 +234,7 @@ fun MarkdownText(
             inlineContent = resolvedInlineContent,
             onTextLayout = { result ->
                 layoutResult.value = result
-                extendedSpans?.onTextLayout(result, baseColor)
+                segmentSpans?.onTextLayout(result, baseColor)
                 onTextLayout?.invoke(result, baseColor)
             }
         )
@@ -245,17 +257,23 @@ fun MarkdownText(
     } else {
         val components = LocalMarkdownComponents.current
         val typography = LocalMarkdownTypography.current
+        val uriHandler = LocalUriHandler.current
         Column(modifier = containerModifier(modifier)) {
             var cursor = 0
             blockImageRanges.forEach { range ->
                 if (range.start > cursor) {
                     textSegment(content.subSequence(cursor, range.start), Modifier)
                 }
-                if (sourceContent != null && range.imageNode != null) {
-                    components.image(MarkdownComponentModel(sourceContent, range.imageNode, typography))
-                } else {
-                    BlockFallbackImage(range.url)
+                val image: @Composable () -> Unit = {
+                    if (sourceContent != null && range.imageNode != null) {
+                        components.image(MarkdownComponentModel(sourceContent, range.imageNode, typography))
+                    } else {
+                        BlockFallbackImage(range.url)
+                    }
                 }
+                // the image is cut out of the text, so a link around it has to be made clickable again
+                val link = content.getLinkAnnotations(range.start, range.end).firstOrNull()?.item
+                if (link == null) image() else Box(Modifier.clickable { link.open(uriHandler) }) { image() }
                 cursor = range.end
             }
             if (cursor < content.length) {
@@ -265,9 +283,23 @@ fun MarkdownText(
     }
 }
 
+private fun LinkAnnotation.open(uriHandler: UriHandler) {
+    val listener = linkInteractionListener
+    if (listener != null) {
+        listener.onClick(this)
+    } else if (this is LinkAnnotation.Url) {
+        // as Compose text links do without a listener
+        try {
+            uriHandler.openUri(url)
+        } catch (_: IllegalArgumentException) {
+        }
+    }
+}
+
 // stops where the annotator does, so both count the same images
 internal fun collectImageNodes(root: ASTNode): List<ASTNode> =
-    root.preOrder { !it.isNestedTooDeep() }.filter { it.type == MarkdownElementTypes.IMAGE }.toList()
+    root.preOrder { it.type != MarkdownElementTypes.IMAGE && !it.isNestedTooDeep() }
+        .filter { it.type == MarkdownElementTypes.IMAGE }.toList()
 
 internal data class BlockImageRange(val url: String, val start: Int, val end: Int, val imageNode: ASTNode?)
 

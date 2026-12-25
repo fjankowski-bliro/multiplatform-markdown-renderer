@@ -30,11 +30,10 @@ fun markdownTypography(
     paragraph: TextStyle = MaterialTheme.typography.body1,
     ordered: TextStyle = MaterialTheme.typography.body1,
     bullet: TextStyle = MaterialTheme.typography.body1,
-    list: TextStyle = MaterialTheme.typography.body1,
+    list: TextStyle = paragraph,
+    // no size or font: a link takes those of the heading, quote or table around it
     textLink: TextLinkStyles = TextLinkStyles(
-        style = MaterialTheme.typography.body1.copy(
-            fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline
-        ).toSpanStyle()
+        style = SpanStyle(fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
     ),
     table: TextStyle = text,
     alertTitle: TextStyle = MaterialTheme.typography.body1.copy(fontWeight = FontWeight.Bold),

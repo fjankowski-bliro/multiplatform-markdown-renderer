@@ -26,13 +26,23 @@ object EntityConverter {
                     val code = when {
                         !processEntities -> null
                         g[1] != null -> Entities.map[match.value]
-                        g[2] != null -> g[2]!!.value.toInt()
-                        g[3] != null -> g[3]!!.value.toInt(16)
+                        g[2] != null -> g[2]!!.value.toIntOrNull()
+                        g[3] != null -> g[3]!!.value.toIntOrNull(16)
                         else -> null
                     }
-                    code?.toChar()?.toString() ?: "&${match.value.substring(1)}"
+                    code?.let(::codePointToString) ?: match.value
                 }
             }
         }
+    }
+
+    /** `null` for numbers which are no character: zero, surrogates and anything above U+10FFFF. */
+    private fun codePointToString(code: Int): String? = when {
+        code <= 0 || code > 0x10FFFF || code in 0xD800..0xDFFF -> null
+        code < 0x10000 -> code.toChar().toString()
+        else -> charArrayOf(
+            (0xD800 + ((code - 0x10000) shr 10)).toChar(),
+            (0xDC00 + ((code - 0x10000) and 0x3FF)).toChar(),
+        ).concatToString()
     }
 }

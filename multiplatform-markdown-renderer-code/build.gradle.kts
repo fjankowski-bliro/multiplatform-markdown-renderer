@@ -18,5 +18,12 @@ kotlin {
 
             api(libs.highlights)
         }
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(baseLibs.jetbrains.compose.runtime)
+            implementation(baseLibs.jetbrains.compose.ui)
+            implementation(baseLibs.jetbrains.compose.foundation)
+            implementation(baseLibs.jetbrains.compose.ui.test)
+        }
     }
 }

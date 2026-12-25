@@ -18,5 +18,13 @@ kotlin {
         androidMain.dependencies {
             api(libs.coil2.core)
         }
+
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(kotlin("test-junit"))
+            implementation(baseLibs.jetbrains.compose.runtime)
+            implementation(baseLibs.jetbrains.compose.ui)
+            implementation(baseLibs.jetbrains.compose.ui.test)
+        }
     }
 }

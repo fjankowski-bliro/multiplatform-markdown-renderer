@@ -24,7 +24,7 @@ fun MarkdownCheckBox(
         )
     },
 ) {
-    val checked = node.getTextInNode(content).contains("[x]")
+    val checked = node.getTextInNode(content).contains("[x]", ignoreCase = true)
     Row {
         checkedIndicator(checked, Modifier.padding(end = 4.dp))
     }

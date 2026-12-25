@@ -50,11 +50,13 @@ fun MarkdownBlockQuote(
         modifier = Modifier
             .semantics { contentDescription = a11yLabels.blockquote }
             .drawBehind {
+                val barStart = blockQuoteBar.calculateStartPadding(layoutDirection).toPx()
+                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - barStart else barStart
                 drawLine(
                     color = blockQuoteColor,
                     strokeWidth = blockQuoteThickness.toPx(),
-                    start = Offset(blockQuoteBar.calculateStartPadding(LayoutDirection.Ltr).toPx(), blockQuoteBar.calculateTopPadding().toPx()),
-                    end = Offset(blockQuoteBar.calculateStartPadding(LayoutDirection.Ltr).toPx(), size.height - blockQuoteBar.calculateBottomPadding().toPx())
+                    start = Offset(x, blockQuoteBar.calculateTopPadding().toPx()),
+                    end = Offset(x, size.height - blockQuoteBar.calculateBottomPadding().toPx())
                 )
             }
             .padding(blockQuote)

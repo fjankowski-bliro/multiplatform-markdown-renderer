@@ -29,7 +29,6 @@ kotlin {
             implementation(baseLibs.jetbrains.compose.runtime)
             implementation(kotlin("test"))
             implementation(baseLibs.kotlinx.coroutines.test)
-            implementation(baseLibs.jetbrains.compose.runtime)
         }
         jvmTest.dependencies {
             implementation(baseLibs.jetbrains.compose.runtime)
