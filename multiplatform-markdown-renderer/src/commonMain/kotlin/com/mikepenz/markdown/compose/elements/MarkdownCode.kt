@@ -30,11 +30,7 @@ import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.LocalMarkdownPadding
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.elements.material.MarkdownBasicText
-import org.intellij.markdown.MarkdownElementTypes
-import org.intellij.markdown.MarkdownTokenTypes
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.ast.findChildOfType
-import org.intellij.markdown.ast.getTextInNode
+import com.mikepenz.markdown.parser.MarkdownNode
 
 @Composable
 private fun MarkdownCode(
@@ -69,55 +65,23 @@ private fun MarkdownCode(
 @Composable
 fun MarkdownCodeFence(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.FencedCode,
     style: TextStyle = LocalMarkdownTypography.current.code,
     block: @Composable (String, String?, TextStyle) -> Unit = { code, language, style -> MarkdownCode(code = code, language = language, style = style) },
 ) {
-    // CODE_FENCE_START, FENCE_LANG?, EOL, {CODE_FENCE_CONTENT, EOL // x-times}, CODE_FENCE_END?
-
-    val language = node.findChildOfType(MarkdownTokenTypes.FENCE_LANG)?.getTextInNode(content)?.toString()
-    if (node.children.size >= 3) {
-        block(extractCode(content, node), language, style)
-    } else {
-        // invalid code block, skipping
-    }
+    // Without a line break after the opening fence there is no code yet, e.g. while streaming
+    if (content.indexOf('\n', node.start) == -1) return
+    block(node.code, node.info, style)
 }
 
 @Composable
 fun MarkdownCodeBlock(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.IndentedCode,
     style: TextStyle = LocalMarkdownTypography.current.code,
     block: @Composable (String, String?, TextStyle) -> Unit = { code, language, style -> MarkdownCode(code = code, language = language, style = style) },
 ) {
-    val language = node.findChildOfType(MarkdownTokenTypes.FENCE_LANG)?.getTextInNode(content)?.toString()
-    block(extractCode(content, node), language, style)
-}
-
-/** Up to four columns of indentation, the part of an indented code line which is not code. */
-private val codeBlockIndent = Regex("^(?: {0,3}\t| {1,4})")
-
-/** The code of a `CODE_FENCE` or `CODE_BLOCK` [node], without the fences and the markers of its containers. */
-internal fun extractCode(content: String, node: ASTNode): String {
-    // the public composables also show the source of other nodes, e.g. HTML blocks
-    if (node.type != MarkdownElementTypes.CODE_FENCE && node.type != MarkdownElementTypes.CODE_BLOCK) {
-        return node.getTextInNode(content).toString().replaceIndent()
-    }
-    val isFence = node.type == MarkdownElementTypes.CODE_FENCE
-    // the fence's own indentation is part of CODE_FENCE_START, content lines lose at most that much
-    val fenceIndent = if (isFence) node.children.first().getTextInNode(content).takeWhile { it == ' ' }.length else 0
-    val body = if (isFence) node.children.dropWhile { it.type != MarkdownTokenTypes.EOL }.drop(1) else node.children
-    // only lines and line breaks are code, `>` markers and container indentation are tokens in between
-    return buildString {
-        body.forEach { child ->
-            val text = child.getTextInNode(content).toString().removeSuffix("\r")
-            when (child.type) {
-                MarkdownTokenTypes.EOL -> append('\n')
-                MarkdownTokenTypes.CODE_FENCE_CONTENT -> append(text.drop(text.take(fenceIndent).takeWhile { it == ' ' }.length))
-                MarkdownTokenTypes.CODE_LINE -> append(text.replaceFirst(codeBlockIndent, ""))
-            }
-        }
-    }.removeSuffix("\n")
+    block(node.code, null, style)
 }
 
 @Composable

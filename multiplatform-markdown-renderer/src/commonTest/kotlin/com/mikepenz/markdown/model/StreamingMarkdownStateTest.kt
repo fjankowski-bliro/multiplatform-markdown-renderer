@@ -1,5 +1,10 @@
 package com.mikepenz.markdown.model
 
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownNode
+import com.mikepenz.markdown.parser.MarkdownNode.Paragraph
+import com.mikepenz.markdown.parser.MarkdownStream
 import com.mikepenz.markdown.utils.MAX_CONTAINER_PREFIX_LENGTH
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -7,13 +12,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import org.intellij.markdown.MarkdownElementTypes
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
-import org.intellij.markdown.parser.CancellationToken
-import org.intellij.markdown.parser.EmptyStreamingMarkdownFile
-import org.intellij.markdown.parser.MarkdownParser
-import org.intellij.markdown.parser.StreamingMarkdownFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -42,7 +40,7 @@ class StreamingMarkdownStateTest {
         assertEquals("draft", state.content.toString())
         assertSame(returned, state.snapshot.value)
         assertTrue(returned.stableAst.isEmpty())
-        assertEquals(listOf(MarkdownElementTypes.PARAGRAPH), returned.unstableAstTail.types())
+        assertEquals(listOf(Paragraph::class), returned.unstableAstTail.types())
     }
 
     @Test
@@ -50,15 +48,15 @@ class StreamingMarkdownStateTest {
         val state = streamingState()
 
         val completed = state.append("first paragraph\n\n")
-        val stableParagraph = completed.stableAst.single { it.type == MarkdownElementTypes.PARAGRAPH }
+        val stableParagraph = completed.stableAst.single { it is Paragraph }
         val contentReference = state.content
 
         val withTail = state.append("second paragraph")
 
         assertEquals("first paragraph\n\nsecond paragraph", state.content.toString())
         assertSame(contentReference, state.content)
-        assertSame(stableParagraph, withTail.stableAst.single { it.type == MarkdownElementTypes.PARAGRAPH })
-        assertEquals(listOf(MarkdownElementTypes.PARAGRAPH), withTail.unstableAstTail.types())
+        assertSame(stableParagraph, withTail.stableAst.single { it is Paragraph })
+        assertEquals(listOf(Paragraph::class), withTail.unstableAstTail.types())
     }
 
     @Test
@@ -93,10 +91,10 @@ class StreamingMarkdownStateTest {
         assertSame(stableSnapshot, snapshots[1])
         assertSame(tailSnapshot, snapshots[2])
         assertSame(tailSnapshot, state.snapshot.value)
-        assertTrue(snapshots[1].stableAst.any { it.type == MarkdownElementTypes.PARAGRAPH })
+        assertTrue(snapshots[1].stableAst.any { it is Paragraph })
         assertTrue(snapshots[1].unstableAstTail.isEmpty())
-        assertTrue(snapshots[2].stableAst.any { it.type == MarkdownElementTypes.PARAGRAPH })
-        assertEquals(listOf(MarkdownElementTypes.PARAGRAPH), snapshots[2].unstableAstTail.types())
+        assertTrue(snapshots[2].stableAst.any { it is Paragraph })
+        assertEquals(listOf(Paragraph::class), snapshots[2].unstableAstTail.types())
     }
 
     @Test
@@ -193,6 +191,15 @@ class StreamingMarkdownStateTest {
     }
 
     @Test
+    fun linksAreFoundByTheirTextInBrackets() {
+        val markdown = "[*a*](u1) ![b](u2) <http://c.d> http://e.f <g@h.i> [j\\*](u3) [k][l]\n\n> [L &amp;]: u4"
+        val state = parseMarkdown(markdown) as State.Success
+        val links = mapOf("[*a*]" to "u1", "[b]" to "u2", "http://c.d" to "http://c.d", "[j*]" to "u3", "[L &amp;]" to "u4")
+        links.forEach { (label, url) -> assertEquals(url, state.referenceLinkHandler.find(label), label) }
+        assertEquals("", state.referenceLinkHandler.find("http://e.f"))
+    }
+
+    @Test
     fun appendNormalisesCrlfIncludingPairsSplitAcrossChunks() = runTest {
         val state = streamingState()
 
@@ -201,23 +208,26 @@ class StreamingMarkdownStateTest {
 
         assertEquals("```\na\n```\ntail", state.content.toString())
         val types = (snapshot.stableAst + snapshot.unstableAstTail).types()
-        assertTrue(MarkdownElementTypes.CODE_FENCE in types)
-        assertTrue(MarkdownElementTypes.PARAGRAPH in types)
+        assertTrue(MarkdownNode.FencedCode::class in types)
+        assertTrue(Paragraph::class in types)
     }
 
     @Test
     fun containerPrefixPastTheLimitAcrossChunksStopsTheParser() = runTest {
         var parserCalls = 0
-        val parser = object : StreamingMarkdownFile by EmptyStreamingMarkdownFile(GFMFlavourDescriptor()) {
-            override fun append(text: CharSequence) {
-                parserCalls++
+        val engine = object : MarkdownEngine {
+            override fun parse(content: String) = error("not used")
+            override fun openStream() = object : MarkdownStream {
+                override fun append(chunk: String): MarkdownStream.Snapshot {
+                    parserCalls++
+                    return MarkdownStream.Snapshot(emptyList(), emptyList())
+                }
             }
         }
         val state = StreamingMarkdownStateImpl(
             lookupLinks = true,
-            flavour = GFMFlavourDescriptor(),
+            engine = engine,
             referenceLinkHandler = ReferenceLinkHandlerImpl(),
-            streamingFile = parser,
         )
         val half = ">".repeat(MAX_CONTAINER_PREFIX_LENGTH / 2)
 
@@ -230,8 +240,8 @@ class StreamingMarkdownStateTest {
         assertEquals(5, parserCalls)
         val snapshot = state.snapshot.value
         assertTrue(snapshot.stableAst.isEmpty())
-        assertEquals(listOf(MarkdownElementTypes.PARAGRAPH), snapshot.unstableAstTail.types())
-        assertEquals(state.content.length, snapshot.unstableAstTail.single().endOffset)
+        assertEquals(listOf(Paragraph::class), snapshot.unstableAstTail.types())
+        assertEquals(state.content.length, snapshot.unstableAstTail.single().end)
         assertTrue(state.content.endsWith("after"))
     }
 
@@ -251,18 +261,16 @@ class StreamingMarkdownStateTest {
         lookupLinks: Boolean = true,
         referenceLinkHandler: ReferenceLinkHandler = ReferenceLinkHandlerImpl(),
     ): StreamingMarkdownStateImpl {
-        val flavour = GFMFlavourDescriptor()
         return StreamingMarkdownStateImpl(
             Input(
                 content = "",
                 lookupLinks = lookupLinks,
-                flavour = flavour,
-                parser = MarkdownParser(flavour, cancellationToken = CancellationToken.NonCancellable),
+                engine = JetBrainsMarkdownEngine(),
                 referenceLinkHandler = referenceLinkHandler,
                 retainState = true,
             )
         )
     }
 
-    private fun List<ASTNode>.types() = map { it.type }
+    private fun List<MarkdownNode>.types() = map { it::class }
 }

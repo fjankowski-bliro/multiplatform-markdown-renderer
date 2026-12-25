@@ -8,10 +8,8 @@ import com.mikepenz.markdown.model.MarkdownAnnotator
 import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.parseMarkdown
+import com.mikepenz.markdown.parser.MarkdownNode
 import com.mikepenz.markdown.utils.MAX_CONTAINER_PREFIX_LENGTH
-import org.intellij.markdown.MarkdownElementTypes
-import org.intellij.markdown.ast.getTextInNode
-import org.intellij.markdown.flavours.gfm.GFMElementTypes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -49,9 +47,8 @@ class DeepNestingAnnotationTest {
         lateinit var recursing: AnnotatorSettings
         recursing = settingsWith(
             markdownAnnotator { content, child ->
-                val emphasis = child.type == MarkdownElementTypes.EMPH
-                if (emphasis) buildMarkdownAnnotatedString(content, child, recursing)
-                emphasis
+                if (child is MarkdownNode.Emphasis) buildMarkdownAnnotatedString(content, child, recursing)
+                child is MarkdownNode.Emphasis
             }
         )
 
@@ -63,7 +60,7 @@ class DeepNestingAnnotationTest {
         val source = "Price list\n\n" + ">".repeat(MAX_CONTAINER_PREFIX_LENGTH + 1)
         val paragraph = assertIs<State.Success>(parseMarkdown(source)).node.children.single()
         val math = markdownAnnotator { _, child ->
-            (child.type == GFMElementTypes.INLINE_MATH).also { if (it) append("formula") }
+            (child is MarkdownNode.Math).also { if (it) append("formula") }
         }
 
         assertEquals(source, source.buildMarkdownAnnotatedString(paragraph, TextStyle.Default, settingsWith(math)).text)
@@ -75,7 +72,7 @@ class DeepNestingAnnotationTest {
         val markdown = "*a ".repeat(51) + "![a](deep.png)" + " a*".repeat(51) + " ![b](top.png)"
         val paragraph = assertIs<State.Success>(parseMarkdown(markdown)).node.children.single()
 
-        assertEquals(listOf("![b](top.png)"), collectImageNodes(paragraph).map { it.getTextInNode(markdown).toString() })
+        assertEquals(listOf("![b](top.png)"), collectImageNodes(paragraph).map { markdown.substring(it.start, it.end) })
     }
 
     @Test

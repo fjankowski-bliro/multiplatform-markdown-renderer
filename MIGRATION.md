@@ -2,6 +2,44 @@
 
 #### Unreleased
 
+- **Bug Fix**: Code blocks inside quotes and lists no longer show the `>` markers or indentation of
+  the surrounding block, empty code blocks no longer show their closing fence, and code blocks
+  without a closing fence show their last line. While streaming, the line being written is
+  therefore visible, including a closing fence that is not complete yet.
+- **Behavior Change**: Text no longer drops parts of the source, e.g. `<String>` in inline code, or adds an
+  extra space where an indented line continues a paragraph.
+- **Behavior Change**: HTML blocks, link definitions, lines that contain only spaces, and line breaks at the
+  end of a document take up less or no space.
+- **Breaking Change**: Everything that used the `ASTNode` of JetBrains Markdown uses the parser
+  independent `MarkdownNode` instead, e.g. `MarkdownComponentModel.node`, `State.Success.node` and
+  `StreamingMarkdownState.Snapshot`. Nodes have a class per element with the values needed to render
+  it, such as `Heading.level`, `ListItem.checked` or `FencedCode.code`. `startOffset` and `endOffset`
+  are now `start` and `end`, and there is no `parent`.
+    - Composables such as `MarkdownParagraph` or `MarkdownTable` take the matching node. Calls that
+      pass on `it.content` and `it.node` only have to be recompiled.
+    - `MarkdownComponent` has a type parameter. Add it where the type is written out, e.g.
+      `val paragraph: MarkdownComponent<MarkdownNode.Paragraph> = { ... }`.
+    - `markdownComponents` and `MarkdownComponents` have no `text` and `eol` anymore. The `custom`
+      component receives only the model, and is called for HTML blocks, link definitions and blocks
+      added by the engine. Check `it.node` instead of the type, e.g. `(it.node as? JetBrainsBlock)?.type`
+      for those of a custom flavour. Without `custom`, HTML can still be shown as code by passing
+      `MarkdownNode.IndentedCode(node.start, node.end, node.html)` to `MarkdownCodeBlock`.
+    - The `annotate` lambda of `markdownAnnotator` receives a `MarkdownNode.Inline`. Replace checks such as
+      `child.type == GFMElementTypes.STRIKETHROUGH` with `child is MarkdownNode.Strikethrough`. Text
+      arrives as a whole instead of in tokens, and HTML tags as one `HtmlInline` each.
+    - `BulletHandler.transform` receives `ordered: Boolean` instead of `type`, and the `bullet` without
+      trailing spaces. The `bullet` lambda of `MarkdownListItems` receives the `ListItem`.
+    - `MarkdownHeader` and `MarkdownText` have no `contentChildType` anymore.
+- **Breaking Change**: The `flavour` and `parser` parameters are replaced by `engine`. Use
+  `engine = JetBrainsMarkdownEngine(flavour, parser)`, and `remember` it in a composable.
+- **Breaking Change**: Removed helpers for the old nodes:
+    - `getUnescapedTextInNode`: use `Text.text`, or the content between `start` and `end`
+    - `findAlertType`, `resolveImageAlt`, `resolveImageLink`: use `Alert.type`, `Image.alt` and
+      `Image.target.resolve(referenceLinkHandler)`
+    - `appendMarkdownLink`, `appendMarkdownReference`, `appendAutoLink`: use
+      `buildMarkdownAnnotatedString(content, listOf(link), annotatorSettings)`
+    - `mapAutoLinkToType`, and the deprecated `buildMarkdownAnnotatedString` overload without
+      `annotatorSettings`
 - **Behavior Change**: On desktop, the Coil 2 image loader (`loadPicture`, `fetchImage`) gives up on an image
   which is larger than 10 MiB or 32 megapixels, sends nothing for 10 seconds, is cut off before its
   `Content-Length`, or is still loading after 30 seconds. Loaded images are cached by URL (up to 64 images / 64 MiB of pixels) until evicted or the app
@@ -14,8 +52,7 @@
   `com.mikepenz.markdown.compose.Markdown` to get these options, remove that import, as such calls are now
   ambiguous.
 - **Behavior Change**: HTML entities such as `&amp;`, `&copy;` or `&#128512;` are decoded in text, link and
-  image destinations and alt text, not in code. `getUnescapedTextInNode` is unchanged.
-  `EntityConverter.replaceEntities(processEntities = true)` returns surrogate pairs above U+FFFF and keeps
+  image destinations and alt text, not in code. `EntityConverter.replaceEntities(processEntities = true)` returns surrogate pairs above U+FFFF and keeps
   numbers which are no character as written.
 - **Behavior Change**: `<url>` destinations work in links, images and definitions, and `www.` links open with
   `http://`. The `linkInteractionListener` receives the decoded destination without angle brackets.
@@ -41,8 +78,8 @@
   caller is cancelled. `content` can be read from any thread.
 - **Behavior Change**: While streaming, components (including `custom` and the annotator's `annotate`)
   receive only the text of their top-level block as `MarkdownComponentModel.content`, and a copy of the
-  node whose offsets are relative to that text. The top-level node of that copy has no `parent`. Don't
-  use these offsets as keys across blocks, or to index into `StreamingMarkdownState.content`.
+  node whose offsets are relative to that text. Don't use these offsets as keys across blocks, or to index
+  into `StreamingMarkdownState.content`.
   Rendering a parsed `State.Success` is unchanged.
 - **Behavior Change**: Quotes, lists and inline elements nested deeper than 50 levels show their Markdown
   source as plain text, instead of overflowing the stack.

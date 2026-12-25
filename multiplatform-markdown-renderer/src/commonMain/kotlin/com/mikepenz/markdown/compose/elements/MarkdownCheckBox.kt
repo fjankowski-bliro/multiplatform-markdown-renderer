@@ -7,13 +7,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.ast.getTextInNode
+import com.mikepenz.markdown.parser.MarkdownNode
 
 @Composable
 fun MarkdownCheckBox(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.ListItem,
     style: TextStyle,
     checkedIndicator: @Composable (Boolean, Modifier) -> Unit = { checked, modifier ->
         MarkdownText(
@@ -24,8 +23,7 @@ fun MarkdownCheckBox(
         )
     },
 ) {
-    val checked = node.getTextInNode(content).contains("[x]", ignoreCase = true)
     Row {
-        checkedIndicator(checked, Modifier.padding(end = 4.dp))
+        checkedIndicator(node.checked == true, Modifier.padding(end = 4.dp))
     }
 }

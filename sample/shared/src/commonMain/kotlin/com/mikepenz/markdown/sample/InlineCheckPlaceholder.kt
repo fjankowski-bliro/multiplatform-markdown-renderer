@@ -14,8 +14,7 @@ import com.mikepenz.markdown.model.MarkdownInlineContent
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.markdownAnnotatorConfig
 import com.mikepenz.markdown.model.markdownInlineContent
-import org.intellij.markdown.MarkdownTokenTypes
-import org.intellij.markdown.ast.getTextInNode
+import com.mikepenz.markdown.parser.MarkdownNode
 
 /** Demo placeholder token (issue #511); rendered as ✅ via inline content. */
 const val CHECK_PLACEHOLDER = "⦃check⦄"
@@ -24,9 +23,9 @@ const val CHECK_PLACEHOLDER = "⦃check⦄"
 fun rememberCheckAnnotator(
     config: MarkdownAnnotatorConfig = markdownAnnotatorConfig(),
 ): MarkdownAnnotator = remember(config) {
-    markdownAnnotator(config) { text, child ->
-        if (child.type != MarkdownTokenTypes.TEXT) return@markdownAnnotator false
-        val nodeText = child.getTextInNode(text).toString()
+    markdownAnnotator(config) { _, child ->
+        if (child !is MarkdownNode.Text) return@markdownAnnotator false
+        val nodeText = child.text
         val idx = nodeText.indexOf(CHECK_PLACEHOLDER)
         if (idx < 0) return@markdownAnnotator false
         if (idx > 0) append(nodeText.substring(0, idx))

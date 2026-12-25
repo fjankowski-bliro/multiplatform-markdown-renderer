@@ -12,14 +12,14 @@ import com.mikepenz.markdown.model.ReferenceLinkHandlerImpl
 import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.model.StreamingMarkdownStateImpl
 import com.mikepenz.markdown.model.parseMarkdown
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownNode
+import com.mikepenz.markdown.parser.MarkdownStream
 import com.mikepenz.markdown.texts
 import com.mikepenz.markdown.typography
 import com.mikepenz.markdown.utils.scanContainerPrefix
 import kotlinx.coroutines.runBlocking
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
-import org.intellij.markdown.parser.EmptyStreamingMarkdownFile
-import org.intellij.markdown.parser.StreamingMarkdownFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -63,7 +63,7 @@ class DeepNestingUiTest {
     fun deeplyNestedContentRendersWhileStreaming() = documents.forEach { (document, word) ->
         val streamed = StreamingMarkdownStateImpl(
             lookupLinks = true,
-            flavour = GFMFlavourDescriptor(),
+            engine = JetBrainsMarkdownEngine(),
             referenceLinkHandler = ReferenceLinkHandlerImpl(),
         )
         runBlocking { document.chunked(4_000).forEach { streamed.append(it) } }
@@ -80,16 +80,19 @@ class DeepNestingUiTest {
     fun streamingShowsThePlainSourceOnceTheParserFails() = runComposeUiTest {
         var parserCalls = 0
         // fails on the second chunk only, like a parser running out of memory
-        val parser = object : StreamingMarkdownFile by EmptyStreamingMarkdownFile(GFMFlavourDescriptor()) {
-            override fun append(text: CharSequence) {
-                if (++parserCalls == 2) throw OutOfMemoryError()
+        val engine = object : MarkdownEngine {
+            override fun parse(content: String) = error("not used")
+            override fun openStream() = object : MarkdownStream {
+                override fun append(chunk: String): MarkdownStream.Snapshot {
+                    if (++parserCalls == 2) throw OutOfMemoryError()
+                    return MarkdownStream.Snapshot(emptyList(), emptyList())
+                }
             }
         }
         val streamed = StreamingMarkdownStateImpl(
             lookupLinks = true,
-            flavour = GFMFlavourDescriptor(),
+            engine = engine,
             referenceLinkHandler = ReferenceLinkHandlerImpl(),
-            streamingFile = parser,
         )
         val chunks = listOf("before\n\n", """C:\_tmp\*.txt &amp; a\\b""", "\n\nafter")
         runBlocking { chunks.forEach { streamed.append(it) } }
@@ -118,7 +121,7 @@ class DeepNestingUiTest {
     @Test
     fun capHoldsForCustomComponentsCallingMarkdownElement() = runComposeUiTest {
         val state = parseMarkdown(quotes)
-        val seen = mutableSetOf<ASTNode>()
+        val seen = mutableSetOf<MarkdownNode>()
         val components = markdownComponents(
             blockQuote = { model ->
                 seen += model.node

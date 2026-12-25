@@ -18,60 +18,56 @@ import com.mikepenz.markdown.compose.elements.MarkdownInlineImage
 import com.mikepenz.markdown.compose.elements.MarkdownOrderedList
 import com.mikepenz.markdown.compose.elements.MarkdownParagraph
 import com.mikepenz.markdown.compose.elements.MarkdownTable
-import com.mikepenz.markdown.compose.elements.MarkdownText
 import com.mikepenz.markdown.compose.elements.listDepth
-import com.mikepenz.markdown.model.MarkdownAlertType
 import com.mikepenz.markdown.model.MarkdownTypography
-import com.mikepenz.markdown.utils.findAlertType
-import com.mikepenz.markdown.utils.getDecodedTextInNode
+import com.mikepenz.markdown.parser.MarkdownNode
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
-import org.intellij.markdown.IElementType
-import org.intellij.markdown.MarkdownTokenTypes
-import org.intellij.markdown.ast.ASTNode
 
-typealias MarkdownComponent = @Composable (MarkdownComponentModel) -> Unit
+/**
+ * Renders nodes of type [N].
+ *
+ * A component for a more general type also works for more specific ones, e.g. a `MarkdownComponent<MarkdownNode>` for all.
+ */
+typealias MarkdownComponent<N> = @Composable (MarkdownComponentModel<N>) -> Unit
 
-typealias CustomMarkdownComponent = @Composable (IElementType, MarkdownComponentModel) -> Unit
+/** Renders the blocks that have no component of their own: HTML, link definitions, and those only the parser in use knows. */
+typealias CustomMarkdownComponent = MarkdownComponent<MarkdownNode.Block>
 
 /**
  * Model holding data relevant for a component
  */
 @Stable
-data class MarkdownComponentModel(
+data class MarkdownComponentModel<out N : MarkdownNode>(
     val content: String,
-    val node: ASTNode,
+    val node: N,
     val typography: MarkdownTypography,
     val extra: ImmutableMap<String, Any> = persistentMapOf(),
 )
 
 fun markdownComponents(
-    text: MarkdownComponent = CurrentComponentsBridge.text,
-    eol: MarkdownComponent = CurrentComponentsBridge.eol,
-    codeFence: MarkdownComponent = CurrentComponentsBridge.codeFence,
-    codeBlock: MarkdownComponent = CurrentComponentsBridge.codeBlock,
-    heading1: MarkdownComponent = CurrentComponentsBridge.heading1,
-    heading2: MarkdownComponent = CurrentComponentsBridge.heading2,
-    heading3: MarkdownComponent = CurrentComponentsBridge.heading3,
-    heading4: MarkdownComponent = CurrentComponentsBridge.heading4,
-    heading5: MarkdownComponent = CurrentComponentsBridge.heading5,
-    heading6: MarkdownComponent = CurrentComponentsBridge.heading6,
-    setextHeading1: MarkdownComponent = CurrentComponentsBridge.setextHeading1,
-    setextHeading2: MarkdownComponent = CurrentComponentsBridge.setextHeading2,
-    blockQuote: MarkdownComponent = CurrentComponentsBridge.blockQuote,
-    paragraph: MarkdownComponent = CurrentComponentsBridge.paragraph,
-    orderedList: MarkdownComponent = CurrentComponentsBridge.orderedList,
-    unorderedList: MarkdownComponent = CurrentComponentsBridge.unorderedList,
-    image: MarkdownComponent = CurrentComponentsBridge.image,
-    inlineImage: MarkdownComponent = CurrentComponentsBridge.inlineImage,
-    horizontalRule: MarkdownComponent = CurrentComponentsBridge.horizontalRule,
-    table: MarkdownComponent = CurrentComponentsBridge.table,
-    checkbox: MarkdownComponent = CurrentComponentsBridge.checkbox,
-    alert: MarkdownComponent = CurrentComponentsBridge.alert,
+    codeFence: MarkdownComponent<MarkdownNode.FencedCode> = CurrentComponentsBridge.codeFence,
+    codeBlock: MarkdownComponent<MarkdownNode.IndentedCode> = CurrentComponentsBridge.codeBlock,
+    heading1: MarkdownComponent<MarkdownNode.Heading> = CurrentComponentsBridge.heading1,
+    heading2: MarkdownComponent<MarkdownNode.Heading> = CurrentComponentsBridge.heading2,
+    heading3: MarkdownComponent<MarkdownNode.Heading> = CurrentComponentsBridge.heading3,
+    heading4: MarkdownComponent<MarkdownNode.Heading> = CurrentComponentsBridge.heading4,
+    heading5: MarkdownComponent<MarkdownNode.Heading> = CurrentComponentsBridge.heading5,
+    heading6: MarkdownComponent<MarkdownNode.Heading> = CurrentComponentsBridge.heading6,
+    setextHeading1: MarkdownComponent<MarkdownNode.Heading> = CurrentComponentsBridge.setextHeading1,
+    setextHeading2: MarkdownComponent<MarkdownNode.Heading> = CurrentComponentsBridge.setextHeading2,
+    blockQuote: MarkdownComponent<MarkdownNode.BlockQuote> = CurrentComponentsBridge.blockQuote,
+    paragraph: MarkdownComponent<MarkdownNode.Paragraph> = CurrentComponentsBridge.paragraph,
+    orderedList: MarkdownComponent<MarkdownNode.OrderedList> = CurrentComponentsBridge.orderedList,
+    unorderedList: MarkdownComponent<MarkdownNode.BulletList> = CurrentComponentsBridge.unorderedList,
+    image: MarkdownComponent<MarkdownNode.Image> = CurrentComponentsBridge.image,
+    inlineImage: MarkdownComponent<MarkdownNode> = CurrentComponentsBridge.inlineImage,
+    horizontalRule: MarkdownComponent<MarkdownNode.HorizontalRule> = CurrentComponentsBridge.horizontalRule,
+    table: MarkdownComponent<MarkdownNode.Table> = CurrentComponentsBridge.table,
+    checkbox: MarkdownComponent<MarkdownNode.ListItem> = CurrentComponentsBridge.checkbox,
+    alert: MarkdownComponent<MarkdownNode.Alert> = CurrentComponentsBridge.alert,
     custom: CustomMarkdownComponent? = CurrentComponentsBridge.custom,
 ): MarkdownComponents = DefaultMarkdownComponents(
-    text = text,
-    eol = eol,
     codeFence = codeFence,
     codeBlock = codeBlock,
     heading1 = heading1,
@@ -100,55 +96,54 @@ fun markdownComponents(
  */
 @Immutable
 interface MarkdownComponents {
-    val text: MarkdownComponent
-    val eol: MarkdownComponent
-    val codeFence: MarkdownComponent
-    val codeBlock: MarkdownComponent
-    val heading1: MarkdownComponent
-    val heading2: MarkdownComponent
-    val heading3: MarkdownComponent
-    val heading4: MarkdownComponent
-    val heading5: MarkdownComponent
-    val heading6: MarkdownComponent
-    val setextHeading1: MarkdownComponent
-    val setextHeading2: MarkdownComponent
-    val blockQuote: MarkdownComponent
-    val paragraph: MarkdownComponent
-    val orderedList: MarkdownComponent
-    val unorderedList: MarkdownComponent
-    val image: MarkdownComponent
-    val inlineImage: MarkdownComponent
-    val horizontalRule: MarkdownComponent
-    val table: MarkdownComponent
-    val checkbox: MarkdownComponent
-    val alert: MarkdownComponent
+    val codeFence: MarkdownComponent<MarkdownNode.FencedCode>
+    val codeBlock: MarkdownComponent<MarkdownNode.IndentedCode>
+    val heading1: MarkdownComponent<MarkdownNode.Heading>
+    val heading2: MarkdownComponent<MarkdownNode.Heading>
+    val heading3: MarkdownComponent<MarkdownNode.Heading>
+    val heading4: MarkdownComponent<MarkdownNode.Heading>
+    val heading5: MarkdownComponent<MarkdownNode.Heading>
+    val heading6: MarkdownComponent<MarkdownNode.Heading>
+    val setextHeading1: MarkdownComponent<MarkdownNode.Heading>
+    val setextHeading2: MarkdownComponent<MarkdownNode.Heading>
+    val blockQuote: MarkdownComponent<MarkdownNode.BlockQuote>
+    val paragraph: MarkdownComponent<MarkdownNode.Paragraph>
+    val orderedList: MarkdownComponent<MarkdownNode.OrderedList>
+    val unorderedList: MarkdownComponent<MarkdownNode.BulletList>
+    /** Images that are too large to be shown in their line of text. */
+    val image: MarkdownComponent<MarkdownNode.Image>
+    /** Images within text. The `content` is the URL, and the node the one that contains the image. */
+    val inlineImage: MarkdownComponent<MarkdownNode>
+    val horizontalRule: MarkdownComponent<MarkdownNode.HorizontalRule>
+    val table: MarkdownComponent<MarkdownNode.Table>
+    /** The checkbox of a task, in place of the bullet. */
+    val checkbox: MarkdownComponent<MarkdownNode.ListItem>
+    val alert: MarkdownComponent<MarkdownNode.Alert>
     val custom: CustomMarkdownComponent?
 }
 
 @Immutable
 private data class DefaultMarkdownComponents(
-    override val text: MarkdownComponent,
-    override val eol: MarkdownComponent,
-    override val codeFence: MarkdownComponent,
-    override val codeBlock: MarkdownComponent,
-    override val heading1: MarkdownComponent,
-    override val heading2: MarkdownComponent,
-    override val heading3: MarkdownComponent,
-    override val heading4: MarkdownComponent,
-    override val heading5: MarkdownComponent,
-    override val heading6: MarkdownComponent,
-    override val setextHeading1: MarkdownComponent,
-    override val setextHeading2: MarkdownComponent,
-    override val blockQuote: MarkdownComponent,
-    override val paragraph: MarkdownComponent,
-    override val orderedList: MarkdownComponent,
-    override val unorderedList: MarkdownComponent,
-    override val image: MarkdownComponent,
-    override val inlineImage: MarkdownComponent,
-    override val horizontalRule: MarkdownComponent,
-    override val table: MarkdownComponent,
-    override val checkbox: MarkdownComponent,
-    override val alert: MarkdownComponent,
+    override val codeFence: MarkdownComponent<MarkdownNode.FencedCode>,
+    override val codeBlock: MarkdownComponent<MarkdownNode.IndentedCode>,
+    override val heading1: MarkdownComponent<MarkdownNode.Heading>,
+    override val heading2: MarkdownComponent<MarkdownNode.Heading>,
+    override val heading3: MarkdownComponent<MarkdownNode.Heading>,
+    override val heading4: MarkdownComponent<MarkdownNode.Heading>,
+    override val heading5: MarkdownComponent<MarkdownNode.Heading>,
+    override val heading6: MarkdownComponent<MarkdownNode.Heading>,
+    override val setextHeading1: MarkdownComponent<MarkdownNode.Heading>,
+    override val setextHeading2: MarkdownComponent<MarkdownNode.Heading>,
+    override val blockQuote: MarkdownComponent<MarkdownNode.BlockQuote>,
+    override val paragraph: MarkdownComponent<MarkdownNode.Paragraph>,
+    override val orderedList: MarkdownComponent<MarkdownNode.OrderedList>,
+    override val unorderedList: MarkdownComponent<MarkdownNode.BulletList>,
+    override val image: MarkdownComponent<MarkdownNode.Image>,
+    override val inlineImage: MarkdownComponent<MarkdownNode>,
+    override val horizontalRule: MarkdownComponent<MarkdownNode.HorizontalRule>,
+    override val table: MarkdownComponent<MarkdownNode.Table>,
+    override val checkbox: MarkdownComponent<MarkdownNode.ListItem>,
+    override val alert: MarkdownComponent<MarkdownNode.Alert>,
     override val custom: CustomMarkdownComponent?,
 ) : MarkdownComponents
 
@@ -156,71 +151,65 @@ private data class DefaultMarkdownComponents(
  * Adapts the universal signature @Composable (MarkdownComponentModel) -> Unit to the existing components.
  */
 object CurrentComponentsBridge {
-    val text: MarkdownComponent = {
-        MarkdownText(it.node.getDecodedTextInNode(it.content), it.node, style = it.typography.text)
-    }
-    val eol: MarkdownComponent = { }
-    val codeFence: MarkdownComponent = {
+    val codeFence: MarkdownComponent<MarkdownNode.FencedCode> = {
         MarkdownCodeFence(it.content, it.node, style = it.typography.code)
     }
-    val codeBlock: MarkdownComponent = {
+    val codeBlock: MarkdownComponent<MarkdownNode.IndentedCode> = {
         MarkdownCodeBlock(it.content, it.node, style = it.typography.code)
     }
-    val heading1: MarkdownComponent = {
+    val heading1: MarkdownComponent<MarkdownNode.Heading> = {
         MarkdownHeader(it.content, it.node, style = it.typography.h1)
     }
-    val heading2: MarkdownComponent = {
+    val heading2: MarkdownComponent<MarkdownNode.Heading> = {
         MarkdownHeader(it.content, it.node, style = it.typography.h2)
     }
-    val heading3: MarkdownComponent = {
+    val heading3: MarkdownComponent<MarkdownNode.Heading> = {
         MarkdownHeader(it.content, it.node, style = it.typography.h3)
     }
-    val heading4: MarkdownComponent = {
+    val heading4: MarkdownComponent<MarkdownNode.Heading> = {
         MarkdownHeader(it.content, it.node, style = it.typography.h4)
     }
-    val heading5: MarkdownComponent = {
+    val heading5: MarkdownComponent<MarkdownNode.Heading> = {
         MarkdownHeader(it.content, it.node, style = it.typography.h5)
     }
-    val heading6: MarkdownComponent = {
+    val heading6: MarkdownComponent<MarkdownNode.Heading> = {
         MarkdownHeader(it.content, it.node, style = it.typography.h6)
     }
-    val setextHeading1: MarkdownComponent = {
-        MarkdownHeader(it.content, it.node, style = it.typography.h1, contentChildType = MarkdownTokenTypes.SETEXT_CONTENT)
+    val setextHeading1: MarkdownComponent<MarkdownNode.Heading> = {
+        MarkdownHeader(it.content, it.node, style = it.typography.h1)
     }
-    val setextHeading2: MarkdownComponent = {
-        MarkdownHeader(it.content, it.node, style = it.typography.h2, contentChildType = MarkdownTokenTypes.SETEXT_CONTENT)
+    val setextHeading2: MarkdownComponent<MarkdownNode.Heading> = {
+        MarkdownHeader(it.content, it.node, style = it.typography.h2)
     }
-    val blockQuote: MarkdownComponent = {
+    val blockQuote: MarkdownComponent<MarkdownNode.BlockQuote> = {
         MarkdownBlockQuote(it.content, it.node, style = it.typography.quote)
     }
-    val paragraph: MarkdownComponent = {
+    val paragraph: MarkdownComponent<MarkdownNode.Paragraph> = {
         MarkdownParagraph(it.content, it.node, style = it.typography.paragraph)
     }
-    val orderedList: MarkdownComponent = {
+    val orderedList: MarkdownComponent<MarkdownNode.OrderedList> = {
         MarkdownOrderedList(it.content, it.node, style = it.typography.ordered, it.listDepth)
     }
-    val unorderedList: MarkdownComponent = {
+    val unorderedList: MarkdownComponent<MarkdownNode.BulletList> = {
         MarkdownBulletList(it.content, it.node, style = it.typography.bullet, it.listDepth)
     }
-    val image: MarkdownComponent = {
+    val image: MarkdownComponent<MarkdownNode.Image> = {
         MarkdownImage(it.content, it.node)
     }
-    val inlineImage: MarkdownComponent = {
+    val inlineImage: MarkdownComponent<MarkdownNode> = {
         MarkdownInlineImage(it.content, it.node)
     }
-    val horizontalRule: MarkdownComponent = {
+    val horizontalRule: MarkdownComponent<MarkdownNode.HorizontalRule> = {
         MarkdownDivider(Modifier.fillMaxWidth())
     }
-    val table: MarkdownComponent = {
+    val table: MarkdownComponent<MarkdownNode.Table> = {
         MarkdownTable(it.content, it.node, style = it.typography.table)
     }
-    val checkbox: MarkdownComponent = {
+    val checkbox: MarkdownComponent<MarkdownNode.ListItem> = {
         MarkdownCheckBox(it.content, it.node, style = it.typography.text)
     }
-    val alert: MarkdownComponent = { model ->
-        // The parser only emits ALERT for one of the five known markers, so the fallback is unreachable.
-        val type = model.node.findAlertType(model.content) ?: MarkdownAlertType.NOTE
-        MarkdownAlert(model.content, model.node, type, style = model.typography.alertTitle)
+    val alert: MarkdownComponent<MarkdownNode.Alert> = {
+        MarkdownAlert(it.content, it.node, style = it.typography.alertTitle)
     }
     val custom: CustomMarkdownComponent? = null
 }

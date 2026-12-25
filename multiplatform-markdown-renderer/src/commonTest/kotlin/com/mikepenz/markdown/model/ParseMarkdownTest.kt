@@ -1,7 +1,7 @@
 package com.mikepenz.markdown.model
 
+import com.mikepenz.markdown.parser.MarkdownNode
 import com.mikepenz.markdown.utils.MAX_CONTAINER_PREFIX_LENGTH
-import org.intellij.markdown.MarkdownElementTypes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -95,7 +95,7 @@ class ParseMarkdownTest {
             val actual = assertIs<State.Success>(parseMarkdown(lf.replace("\n", lineEnding)))
 
             assertEquals(lf, actual.content)
-            assertEquals(expected.node.children.map { it.type }, actual.node.children.map { it.type })
+            assertEquals(expected.node, actual.node)
         }
     }
 
@@ -105,7 +105,7 @@ class ParseMarkdownTest {
         val line = ">".repeat(MAX_CONTAINER_PREFIX_LENGTH) + "a\n"
         val state = assertIs<State.Success>(parseMarkdown(line + line))
 
-        assertEquals(MarkdownElementTypes.BLOCK_QUOTE, state.node.children.first().type)
+        assertIs<MarkdownNode.BlockQuote>(state.node.children.first())
     }
 
     @Test
@@ -122,10 +122,9 @@ class ParseMarkdownTest {
         ).forEach { content ->
             val state = assertIs<State.Success>(parseMarkdown(content))
 
-            val paragraph = state.node.children.single()
-            assertEquals(MarkdownElementTypes.PARAGRAPH, paragraph.type)
-            assertEquals(0, paragraph.startOffset)
-            assertEquals(state.content.length, paragraph.endOffset)
+            val paragraph = assertIs<MarkdownNode.Paragraph>(state.node.children.single())
+            assertEquals(0, paragraph.start)
+            assertEquals(state.content.length, paragraph.end)
         }
     }
 }

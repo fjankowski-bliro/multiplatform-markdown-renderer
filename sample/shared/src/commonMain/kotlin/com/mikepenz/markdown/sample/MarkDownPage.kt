@@ -40,6 +40,7 @@ import com.mikepenz.markdown.model.markdownAnnotatorConfig
 import com.mikepenz.markdown.model.markdownExtendedSpans
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.mikepenz.markdown.model.rememberStreamingMarkdownState
+import com.mikepenz.markdown.parser.MarkdownNode
 import com.mikepenz.markdown.sample.shared.resources.Res
 import dev.snipme.highlights.Highlights
 import dev.snipme.highlights.model.SyntaxThemes
@@ -140,8 +141,6 @@ internal fun StreamingMarkDownPage(
     val links by streamingMarkdownState.links.collectAsState()
     val components = remember(highlightsBuilder, renderStats) {
         markdownComponents(
-            text = counted(renderStats, CurrentComponentsBridge.text),
-            eol = counted(renderStats, CurrentComponentsBridge.eol),
             codeFence = counted(renderStats) {
                 MarkdownHighlightedCodeFence(
                     content = it.content,
@@ -247,10 +246,10 @@ private class StreamingRenderStats {
     private var componentCalls = 0
     private val nodes = mutableSetOf<String>()
 
-    fun record(model: MarkdownComponentModel) {
+    fun record(model: MarkdownComponentModel<*>) {
         componentCalls += 1
         // while streaming, offsets are relative to the block, so only its text tells blocks apart
-        nodes += "${model.node.type}:${model.node.startOffset}:${model.node.endOffset}:${model.content}"
+        nodes += "${model.node::class.simpleName}:${model.node.start}:${model.node.end}:${model.content}"
     }
 
     fun snapshot() = StreamingRenderStatsSnapshot(
@@ -259,10 +258,10 @@ private class StreamingRenderStats {
     )
 }
 
-private fun counted(
+private fun <N : MarkdownNode> counted(
     stats: StreamingRenderStats,
-    component: MarkdownComponent,
-): MarkdownComponent = { model ->
+    component: MarkdownComponent<N>,
+): MarkdownComponent<N> = { model ->
     stats.record(model)
     component(model)
 }

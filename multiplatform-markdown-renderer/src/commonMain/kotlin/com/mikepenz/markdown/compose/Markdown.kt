@@ -35,11 +35,9 @@ import com.mikepenz.markdown.model.markdownExtendedSpans
 import com.mikepenz.markdown.model.markdownInlineContent
 import com.mikepenz.markdown.model.markdownPadding
 import com.mikepenz.markdown.model.rememberMarkdownState
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownEngine
 import com.mikepenz.markdown.utils.LogCompositions
-import org.intellij.markdown.flavours.MarkdownFlavourDescriptor
-import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
-import org.intellij.markdown.parser.CancellationToken
-import org.intellij.markdown.parser.MarkdownParser
 
 
 /**
@@ -50,7 +48,7 @@ import org.intellij.markdown.parser.MarkdownParser
  * with appropriate components.
  *
  * The rendering process follows these steps:
- * 1. Parse the markdown content using the provided parser
+ * 1. Parse the markdown content using the provided engine
  * 2. Create a state object to manage the rendering process
  * 3. Apply styling and customization options
  * 4. Render the content using the appropriate components
@@ -70,8 +68,7 @@ import org.intellij.markdown.parser.MarkdownParser
  * @param modifier The modifier to be applied to the container. Defaults to [Modifier.fillMaxSize].
  * @param padding The padding configuration to be applied to different markdown elements.
  * @param dimens The dimension settings for spacing and sizing of markdown elements.
- * @param flavour The markdown flavor descriptor for parsing. By default uses GitHub Flavored Markdown (GFM).
- * @param parser The parser instance to be used for parsing the markdown. By default creates a new parser with the provided flavor.
+ * @param engine The parser to use. By default JetBrains' parser with GitHub Flavored Markdown (GFM).
  * @param imageTransformer The transformer for handling and loading images within markdown content.
  * @param annotator The annotator for adding custom annotations to the rendered content.
  * @param extendedSpans The configuration for extended text spans beyond standard markdown.
@@ -101,8 +98,7 @@ fun Markdown(
     modifier: Modifier = Modifier.fillMaxSize(),
     padding: MarkdownPadding = markdownPadding(),
     dimens: MarkdownDimens = markdownDimens(),
-    flavour: MarkdownFlavourDescriptor = remember { GFMFlavourDescriptor() },
-    parser: MarkdownParser = remember(flavour) { MarkdownParser(flavour = flavour, cancellationToken = CancellationToken.NonCancellable) },
+    engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
     imageTransformer: ImageTransformer = remember { NoOpImageTransformerImpl() },
     annotator: MarkdownAnnotator = markdownAnnotator(),
     extendedSpans: MarkdownExtendedSpans = markdownExtendedSpans(),
@@ -123,8 +119,7 @@ fun Markdown(
         content = content,
         lookupLinks = lookupLinks,
         retainState = retainState,
-        flavour = flavour,
-        parser = parser,
+        engine = engine,
         referenceLinkHandler = referenceLinkHandler,
         immediate = immediate,
     )

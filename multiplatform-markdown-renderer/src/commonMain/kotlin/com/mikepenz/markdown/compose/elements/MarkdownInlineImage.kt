@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.mikepenz.markdown.compose.LocalImageTransformer
-import org.intellij.markdown.ast.ASTNode
+import com.mikepenz.markdown.parser.MarkdownNode
 
 @Composable
-fun MarkdownInlineImage(link: String, node: ASTNode, alt: String? = null) {
+fun MarkdownInlineImage(link: String, node: MarkdownNode, alt: String? = null) {
     val transformer = LocalImageTransformer.current
     transformer.transform(link)?.let { imageData ->
         Image(

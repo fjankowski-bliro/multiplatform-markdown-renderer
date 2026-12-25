@@ -1,5 +1,6 @@
 package com.mikepenz.markdown.model
 
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -106,5 +107,5 @@ class StreamingMarkdownThreadingTest {
     private fun state(
         flavour: MarkdownFlavourDescriptor,
         referenceLinkHandler: ReferenceLinkHandler = ReferenceLinkHandlerImpl(),
-    ) = StreamingMarkdownStateImpl(lookupLinks = true, flavour = flavour, referenceLinkHandler = referenceLinkHandler)
+    ) = StreamingMarkdownStateImpl(lookupLinks = true, engine = JetBrainsMarkdownEngine(flavour), referenceLinkHandler = referenceLinkHandler)
 }

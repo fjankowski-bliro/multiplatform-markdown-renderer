@@ -6,30 +6,24 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.markdownAnnotatorConfig
-import org.intellij.markdown.MarkdownElementTypes
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
-import org.intellij.markdown.flavours.gfm.GFMTokenTypes
-import org.intellij.markdown.parser.CancellationToken
-import org.intellij.markdown.parser.MarkdownParser
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownNode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CodeSpanAnnotationTest {
 
-    private fun ASTNode.firstTextBlock(): ASTNode? =
-        if (type == MarkdownElementTypes.PARAGRAPH || type == GFMTokenTypes.CELL && parent?.type?.name == "ROW") this
-        else children.firstNotNullOfOrNull { it.firstTextBlock() }
+    private fun MarkdownNode.firstTextBlock(): MarkdownNode? = when (this) {
+        is MarkdownNode.Paragraph -> this
+        is MarkdownNode.Table -> rows.first().children.first()
+        else -> children.firstNotNullOfOrNull { it.firstTextBlock() }
+    }
 
     /** Renders the first paragraph or body table cell of [markdown]. */
     private fun render(markdown: String, eolAsNewLine: Boolean = false): AnnotatedString {
-        val tree = MarkdownParser(
-            flavour = GFMFlavourDescriptor(),
-            cancellationToken = CancellationToken.NonCancellable,
-        ).buildMarkdownTreeFromString(markdown as CharSequence)
         return markdown.buildMarkdownAnnotatedString(
-            textNode = tree.firstTextBlock()!!,
+            textNode = JetBrainsMarkdownEngine().parse(markdown).firstTextBlock()!!,
             style = TextStyle.Default,
             annotatorSettings = DefaultAnnotatorSettings(
                 linkTextSpanStyle = TextLinkStyles(),

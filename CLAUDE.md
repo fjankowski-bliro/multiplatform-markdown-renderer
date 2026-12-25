@@ -60,10 +60,10 @@ repository.
 ```
 String input
   → MarkdownState (async parse via coroutines)
-  → JetBrains Markdown parser → AST tree
+  → MarkdownEngine (default: JetBrainsMarkdownEngine) → tree of MarkdownNodes
   → ReferenceLinkHandler (resolves reference-style links)
   → Composable tree via MarkdownComponents
-      MarkdownComponent = @Composable (MarkdownComponentModel) -> Unit
+      MarkdownComponent<N> = @Composable (MarkdownComponentModel<N>) -> Unit
 ```
 
 Each element type (text, headings, lists, code, images, tables, blockquotes) has a corresponding
@@ -71,6 +71,8 @@ component. All components are overridable by passing a custom `MarkdownComponent
 
 ### Key Interfaces
 
+- **`MarkdownEngine`** — parser abstraction; only `JetBrainsMarkdownEngine` may use `org.intellij.markdown`
+  types, everything else works with `MarkdownNode`
 - **`MarkdownComponents`** — defines all renderable elements; override individual components to
   customise rendering
 - **`ImageTransformer`** — image loading abstraction; implemented by `Coil3ImageTransformerImpl` /

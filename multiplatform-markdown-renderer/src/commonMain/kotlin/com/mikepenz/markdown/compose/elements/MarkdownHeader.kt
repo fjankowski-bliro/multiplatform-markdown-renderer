@@ -5,16 +5,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import org.intellij.markdown.IElementType
-import org.intellij.markdown.MarkdownTokenTypes
-import org.intellij.markdown.ast.ASTNode
+import com.mikepenz.markdown.annotator.annotatorSettings
+import com.mikepenz.markdown.parser.MarkdownNode
 
 @Composable
 fun MarkdownHeader(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.Heading,
     style: TextStyle,
-    contentChildType: IElementType = MarkdownTokenTypes.ATX_CONTENT,
 ) = MarkdownText(
     modifier = Modifier.semantics {
         heading()
@@ -22,5 +20,5 @@ fun MarkdownHeader(
     content = content,
     node = node,
     style = style,
-    contentChildType = contentChildType,
+    annotatorSettings = annotatorSettings(),
 )

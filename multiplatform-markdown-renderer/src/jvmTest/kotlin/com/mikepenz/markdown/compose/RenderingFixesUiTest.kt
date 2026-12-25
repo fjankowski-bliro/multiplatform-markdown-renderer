@@ -103,7 +103,7 @@ class RenderingFixesUiTest {
         val sizes = mutableMapOf<Boolean, Float>()
         val components = markdownComponents(
             paragraph = { model ->
-                sizes[model.node.parent?.type?.name == "LIST_ITEM"] = model.typography.paragraph.fontSize.value
+                sizes[model.node.start > 0] = model.typography.paragraph.fontSize.value
                 CurrentComponentsBridge.paragraph(model)
             },
         )
@@ -118,7 +118,7 @@ class RenderingFixesUiTest {
         val content = "![x][missing] ![y](http://y.png)"
         val rendered = mutableSetOf<String>()
         val components = markdownComponents(
-            image = { rendered += it.content.substring(it.node.startOffset, it.node.endOffset) },
+            image = { rendered += it.content.substring(it.node.start, it.node.end) },
         )
         setContent {
             Markdown(content, colors, sized, imageTransformer = LargeImageTransformer, components = components, immediate = true)

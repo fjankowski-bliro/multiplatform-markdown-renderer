@@ -1,30 +1,18 @@
-package com.mikepenz.markdown.compose.elements
+package com.mikepenz.markdown.parser
 
-import org.intellij.markdown.IElementType
-import org.intellij.markdown.MarkdownElementTypes
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
-import org.intellij.markdown.parser.CancellationToken
-import org.intellij.markdown.parser.MarkdownParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class ExtractCodeTest {
+class CodeBlockTest {
 
-    private fun ASTNode.find(vararg types: IElementType): ASTNode? =
-        if (type in types) this else children.firstNotNullOfOrNull { it.find(*types) }
-
-    private fun assertCode(
-        expected: String,
-        markdown: String,
-        vararg types: IElementType = arrayOf(MarkdownElementTypes.CODE_FENCE, MarkdownElementTypes.CODE_BLOCK),
-    ) {
-        val tree = MarkdownParser(
-            flavour = GFMFlavourDescriptor(),
-            cancellationToken = CancellationToken.NonCancellable,
-        ).buildMarkdownTreeFromString(markdown as CharSequence)
-        assertEquals(expected, extractCode(markdown, tree.find(*types)!!), "code of $markdown")
+    private fun MarkdownNode.code(): String? = when (this) {
+        is MarkdownNode.FencedCode -> code
+        is MarkdownNode.IndentedCode -> code
+        else -> children.firstNotNullOfOrNull { it.code() }
     }
+
+    private fun assertCode(expected: String, markdown: String) =
+        assertEquals(expected, JetBrainsMarkdownEngine().parse(markdown).code(), "code of $markdown")
 
     @Test
     fun unclosedFenceKeepsEveryLine() {
@@ -74,12 +62,6 @@ class ExtractCodeTest {
     fun windowsLineEndingsAreNormalised() {
         assertCode("a\nb", "    a\r\n    b")
         assertCode("a\nb", "```\r\na\r\nb")
-    }
-
-    @Test
-    fun otherNodesKeepTheirSource() {
-        assertCode("<div>\n  <b>hi</b>\n</div>", "text\n\n<div>\n  <b>hi</b>\n</div>\n", MarkdownElementTypes.HTML_BLOCK)
-        assertCode("some *text*", "some *text*", MarkdownElementTypes.PARAGRAPH)
     }
 
     @Test

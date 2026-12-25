@@ -46,13 +46,8 @@ import com.mikepenz.markdown.compose.LocalMarkdownColors
 import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.LocalMarkdownInlineContent
 import com.mikepenz.markdown.compose.elements.material.MarkdownBasicText
+import com.mikepenz.markdown.parser.MarkdownNode
 import kotlinx.collections.immutable.toPersistentMap
-import org.intellij.markdown.ast.ASTNode
-import org.intellij.markdown.ast.findChildOfType
-import org.intellij.markdown.flavours.gfm.GFMElementTypes.HEADER
-import org.intellij.markdown.flavours.gfm.GFMElementTypes.ROW
-import org.intellij.markdown.flavours.gfm.GFMTokenTypes.CELL
-import org.intellij.markdown.flavours.gfm.GFMTokenTypes.TABLE_SEPARATOR
 
 /**
  * Internal hook so the table iteration can pass the current body row index
@@ -65,15 +60,15 @@ val LocalTableRowIndex = compositionLocalOf { 1 }
 @Composable
 fun MarkdownTable(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.Table,
     style: TextStyle,
     annotatorSettings: AnnotatorSettings = annotatorSettings(),
-    headerBlock: @Composable (String, ASTNode, Dp, TextStyle) -> Unit = { content, header, tableWidth, style ->
+    headerBlock: @Composable (String, MarkdownNode.TableRow, Dp, TextStyle) -> Unit = { content, header, tableWidth, style ->
         MarkdownTableHeader(
             content = content, header = header, tableWidth = tableWidth, style = style, annotatorSettings = annotatorSettings,
         )
     },
-    rowBlock: @Composable (String, ASTNode, Dp, TextStyle) -> Unit = { content, header, tableWidth, style ->
+    rowBlock: @Composable (String, MarkdownNode.TableRow, Dp, TextStyle) -> Unit = { content, header, tableWidth, style ->
         MarkdownTableRow(
             content = content, header = header, tableWidth = tableWidth, style = style, annotatorSettings = annotatorSettings,
         )
@@ -83,8 +78,8 @@ fun MarkdownTable(
     val tableCellWidth = LocalMarkdownDimens.current.tableCellWidth
     val tableCornerSize = LocalMarkdownDimens.current.tableCornerSize
 
-    val columnsCount = remember(node) { node.findChildOfType(HEADER)?.children?.count { it.type == CELL } ?: 0 }
-    val rowsCount = remember(node) { node.children.count { it.type == ROW } + 1 /* header */ }
+    val columnsCount = node.header.children.size
+    val rowsCount = node.rows.size + 1 // header
 
     val backgroundCodeColor = LocalMarkdownColors.current.tableBackground
     BoxWithConstraints(
@@ -109,18 +104,12 @@ fun MarkdownTable(
                 Modifier.horizontalScroll(rememberScrollState()).requiredWidth(tableWidth)
             } else Modifier.fillMaxWidth()
         ) {
-            // Body rows start at semantic index 1 because the header occupies row 0.
-            var rowIndex = 1
-            node.children.forEach {
-                when (it.type) {
-                    HEADER -> headerBlock(content, it, tableWidth, style)
-                    ROW -> {
-                        CompositionLocalProvider(LocalTableRowIndex provides rowIndex) {
-                            rowBlock(content, it, tableWidth, style)
-                        }
-                        rowIndex++
-                    }
-                    TABLE_SEPARATOR -> MarkdownDivider()
+            headerBlock(content, node.header, tableWidth, style)
+            MarkdownDivider()
+            node.rows.forEachIndexed { index, row ->
+                // Body rows start at semantic index 1 because the header occupies row 0.
+                CompositionLocalProvider(LocalTableRowIndex provides index + 1) {
+                    rowBlock(content, row, tableWidth, style)
                 }
             }
         }
@@ -130,7 +119,7 @@ fun MarkdownTable(
 @Composable
 fun MarkdownTableHeader(
     content: String,
-    header: ASTNode,
+    header: MarkdownNode.TableRow,
     tableWidth: Dp,
     style: TextStyle,
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
@@ -142,7 +131,7 @@ fun MarkdownTableHeader(
     Row(
         verticalAlignment = verticalAlignment, modifier = Modifier.widthIn(tableWidth).height(IntrinsicSize.Max)
     ) {
-        header.children.filter { it.type == CELL }.forEachIndexed { colIndex, cell ->
+        header.children.forEachIndexed { colIndex, cell ->
             Column(
                 modifier = Modifier
                     .padding(tableCellPadding)
@@ -171,7 +160,7 @@ fun MarkdownTableHeader(
 @Composable
 fun MarkdownTableRow(
     content: String,
-    header: ASTNode,
+    header: MarkdownNode.TableRow,
     tableWidth: Dp,
     style: TextStyle,
     rowIndex: Int = LocalTableRowIndex.current,
@@ -184,10 +173,7 @@ fun MarkdownTableRow(
     Row(
         verticalAlignment = verticalAlignment, modifier = Modifier.widthIn(tableWidth)
     ) {
-        // `header` is the row here. GFM: the table header sets the column count, missing cells are empty.
-        val cells = header.children.filter { it.type == CELL }
-        val columns = header.parent?.findChildOfType(HEADER)?.children?.count { it.type == CELL } ?: cells.size
-        repeat(columns) { colIndex ->
+        header.children.forEachIndexed { colIndex, cell ->
             Column(
                 modifier = Modifier
                     .padding(tableCellPadding)
@@ -199,16 +185,14 @@ fun MarkdownTableRow(
                         )
                     },
             ) {
-                cells.getOrNull(colIndex)?.let { cell ->
-                    MarkdownTableBasicText(
-                        content = content,
-                        cell = cell,
-                        style = style,
-                        maxLines = maxLines,
-                        overflow = overflow,
-                        annotatorSettings = annotatorSettings,
-                    )
-                }
+                MarkdownTableBasicText(
+                    content = content,
+                    cell = cell,
+                    style = style,
+                    maxLines = maxLines,
+                    overflow = overflow,
+                    annotatorSettings = annotatorSettings,
+                )
             }
         }
     }
@@ -229,7 +213,7 @@ fun MarkdownTableRow(
 @Composable
 fun MarkdownTableBasicText(
     content: String,
-    cell: ASTNode,
+    cell: MarkdownNode.TableCell,
     style: TextStyle,
     maxLines: Int = 1,
     overflow: TextOverflow = TextOverflow.Ellipsis,

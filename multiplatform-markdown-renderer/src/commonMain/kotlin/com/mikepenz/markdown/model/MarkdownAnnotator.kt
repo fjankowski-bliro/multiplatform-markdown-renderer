@@ -3,7 +3,7 @@ package com.mikepenz.markdown.model
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.text.AnnotatedString
-import org.intellij.markdown.ast.ASTNode
+import com.mikepenz.markdown.parser.MarkdownNode
 
 @Stable
 @Immutable
@@ -13,9 +13,12 @@ interface MarkdownAnnotator {
      * Use the [AnnotatedString.Builder] to build the string to display.
      * Return `true` to consume the child, false to allow default handling.
      *
-     * @param content contains the whole content, and requires the `child` [ASTNode] to extract relevant text.
+     * Called for nested nodes as well, unless one that contains them was consumed.
+     *
+     * @param content The whole source, which [MarkdownNode.start] and [MarkdownNode.end] refer to.
+     * @param child The text, link, or other part of a line to append.
      */
-    val annotate: (AnnotatedString.Builder.(content: String, child: ASTNode) -> Boolean)?
+    val annotate: (AnnotatedString.Builder.(content: String, child: MarkdownNode.Inline) -> Boolean)?
 
     /** Defines static configuration for the [androidx.compose.ui.text.AnnotatedString] annotator */
     val config: MarkdownAnnotatorConfig
@@ -24,7 +27,7 @@ interface MarkdownAnnotator {
 @Stable
 @Immutable
 class DefaultMarkdownAnnotator(
-    override val annotate: (AnnotatedString.Builder.(content: String, child: ASTNode) -> Boolean)?,
+    override val annotate: (AnnotatedString.Builder.(content: String, child: MarkdownNode.Inline) -> Boolean)?,
     override val config: MarkdownAnnotatorConfig,
 ) : MarkdownAnnotator {
     override fun equals(other: Any?): Boolean {
@@ -48,7 +51,7 @@ class DefaultMarkdownAnnotator(
 
 fun markdownAnnotator(
     config: MarkdownAnnotatorConfig = markdownAnnotatorConfig(),
-    annotate: (AnnotatedString.Builder.(content: String, child: ASTNode) -> Boolean)? = null,
+    annotate: (AnnotatedString.Builder.(content: String, child: MarkdownNode.Inline) -> Boolean)? = null,
 ): MarkdownAnnotator = DefaultMarkdownAnnotator(
     annotate = annotate,
     config = config

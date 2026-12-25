@@ -22,6 +22,7 @@ import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.model.parseMarkdown
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.mikepenz.markdown.model.rememberStreamingMarkdownState
+import com.mikepenz.markdown.parser.MarkdownNode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -117,9 +118,9 @@ class MarkdownDefaultsTest {
     @Test
     fun ownComponentsKeepTheMaterialCheckboxUnlessTheySetOne() = runComposeUiTest {
         var textCheckbox by mutableStateOf(false)
-        val text: MarkdownComponent = { CurrentComponentsBridge.checkbox(it) }
+        val text: MarkdownComponent<MarkdownNode.ListItem> = { CurrentComponentsBridge.checkbox(it) }
         val changing = object : MarkdownComponents by markdownComponents() {
-            override val checkbox: MarkdownComponent get() = if (textCheckbox) text else CurrentComponentsBridge.checkbox
+            override val checkbox: MarkdownComponent<MarkdownNode.ListItem> get() = if (textCheckbox) text else CurrentComponentsBridge.checkbox
         }
         val ownParagraph = markdownComponents(paragraph = {})
         setContent {

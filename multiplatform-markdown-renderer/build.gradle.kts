@@ -38,7 +38,3 @@ kotlin {
         }
     }
 }
-
-composeCompiler {
-    stabilityConfigurationFiles.add(project.layout.projectDirectory.file("stability_config.conf"))
-}

@@ -18,12 +18,11 @@ import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.model.StreamingMarkdownState
 import com.mikepenz.markdown.model.StreamingMarkdownStateImpl
 import com.mikepenz.markdown.model.parseMarkdown
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownNode
 import com.mikepenz.markdown.texts
 import com.mikepenz.markdown.typography
 import kotlinx.coroutines.runBlocking
-import org.intellij.markdown.MarkdownTokenTypes
-import org.intellij.markdown.ast.getTextInNode
-import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -84,9 +83,9 @@ class StreamingMarkdownUiTest {
         val streamed = streamedState(document.chunked(7))
         val seen = mutableSetOf<String>()
         val offsetsMatch = mutableListOf<Boolean>()
-        fun recording(component: MarkdownComponent): MarkdownComponent = { model ->
+        fun <N : MarkdownNode> recording(component: MarkdownComponent<N>): MarkdownComponent<N> = { model ->
             seen += model.content
-            offsetsMatch += model.node.startOffset == 0 && model.node.endOffset == model.content.length
+            offsetsMatch += model.node.start == 0 && model.node.end == model.content.length
             component(model)
         }
         // only components which are used for top level blocks of this document
@@ -103,9 +102,7 @@ class StreamingMarkdownUiTest {
         waitForIdle()
 
         val parsed = parseMarkdown(document) as State.Success
-        val blocks = parsed.node.children
-            .filter { it.type != MarkdownTokenTypes.EOL }
-            .map { it.getTextInNode(document).toString() }
+        val blocks = parsed.node.children.map { document.substring(it.start, it.end) }
         assertEquals(setOf(blocks[0], blocks[3], blocks[4], blocks[5]), seen)
         assertTrue(offsetsMatch.all { it })
     }
@@ -143,7 +140,7 @@ class StreamingMarkdownUiTest {
     private fun streamedState(chunks: List<String>): StreamingMarkdownState {
         val state = StreamingMarkdownStateImpl(
             lookupLinks = true,
-            flavour = GFMFlavourDescriptor(),
+            engine = JetBrainsMarkdownEngine(),
             referenceLinkHandler = ReferenceLinkHandlerImpl(),
         )
         runBlocking { chunks.forEach { state.append(it) } }

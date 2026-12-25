@@ -9,12 +9,12 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import com.mikepenz.markdown.compose.elements.MarkdownCheckBox
-import org.intellij.markdown.ast.ASTNode
+import com.mikepenz.markdown.parser.MarkdownNode
 
 @Composable
 fun MarkdownCheckBox(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.ListItem,
     style: TextStyle,
 ) = MarkdownCheckBox(
     content = content,

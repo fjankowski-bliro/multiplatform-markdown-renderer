@@ -27,6 +27,7 @@ import com.mikepenz.markdown.compose.LocalMarkdownPadding
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.components.MarkdownComponent
 import com.mikepenz.markdown.compose.elements.material.MarkdownBasicText
+import com.mikepenz.markdown.parser.MarkdownNode
 import dev.snipme.highlights.Highlights
 import dev.snipme.highlights.model.BoldHighlight
 import dev.snipme.highlights.model.ColorHighlight
@@ -34,22 +35,21 @@ import dev.snipme.highlights.model.SyntaxLanguage
 import dev.snipme.highlights.model.SyntaxThemes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.intellij.markdown.ast.ASTNode
 
 /** Default definition for the [MarkdownHighlightedCodeFence]. Uses default theme, attempts to apply language from markdown. */
-val highlightedCodeFence: MarkdownComponent = {
+val highlightedCodeFence: MarkdownComponent<MarkdownNode.FencedCode> = {
     MarkdownHighlightedCodeFence(content = it.content, node = it.node, style = it.typography.code)
 }
 
 /** Default definition for the [MarkdownHighlightedCodeBlock]. Uses default theme, attempts to apply language from markdown. */
-val highlightedCodeBlock: MarkdownComponent = {
+val highlightedCodeBlock: MarkdownComponent<MarkdownNode.IndentedCode> = {
     MarkdownHighlightedCodeBlock(content = it.content, node = it.node, style = it.typography.code)
 }
 
 @Composable
 fun MarkdownHighlightedCodeFence(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.FencedCode,
     style: TextStyle = LocalMarkdownTypography.current.code,
     highlightsBuilder: Highlights.Builder = rememberHighlightsBuilder(),
     showHeader: Boolean = false,
@@ -70,7 +70,7 @@ fun MarkdownHighlightedCodeFence(
 @Composable
 fun MarkdownHighlightedCodeBlock(
     content: String,
-    node: ASTNode,
+    node: MarkdownNode.IndentedCode,
     style: TextStyle = LocalMarkdownTypography.current.code,
     highlightsBuilder: Highlights.Builder = rememberHighlightsBuilder(),
     showHeader: Boolean = false,

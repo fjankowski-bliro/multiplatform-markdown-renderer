@@ -35,10 +35,9 @@ import com.mikepenz.markdown.model.markdownDimens
 import com.mikepenz.markdown.model.markdownExtendedSpans
 import com.mikepenz.markdown.model.markdownInlineContent
 import com.mikepenz.markdown.model.markdownPadding
-import org.intellij.markdown.flavours.MarkdownFlavourDescriptor
-import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
-import org.intellij.markdown.parser.CancellationToken
-import org.intellij.markdown.parser.MarkdownParser
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownNode
 
 
 /**
@@ -50,8 +49,7 @@ import org.intellij.markdown.parser.MarkdownParser
  * @param modifier The [Modifier] to apply to the component.
  * @param padding The [MarkdownPadding] to use for padding.
  * @param dimens The [MarkdownDimens] to use for dimensions.
- * @param flavour The [MarkdownFlavourDescriptor] to use for parsing.
- * @param parser The [MarkdownParser] to use for parsing.
+ * @param engine The [MarkdownEngine] to use for parsing.
  * @param imageTransformer The [ImageTransformer] to use for transforming images.
  * @param annotator The [MarkdownAnnotator] to use for annotating links.
  * @param extendedSpans The [MarkdownExtendedSpans] to use for extended spans.
@@ -75,8 +73,7 @@ fun Markdown(
     modifier: Modifier = Modifier.fillMaxSize(),
     padding: MarkdownPadding = markdownPadding(),
     dimens: MarkdownDimens = markdownDimens(),
-    flavour: MarkdownFlavourDescriptor = remember { GFMFlavourDescriptor() },
-    parser: MarkdownParser = remember(flavour) { MarkdownParser(flavour, cancellationToken = CancellationToken.NonCancellable) },
+    engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
     imageTransformer: ImageTransformer = remember { NoOpImageTransformerImpl() },
     annotator: MarkdownAnnotator = markdownAnnotator(),
     extendedSpans: MarkdownExtendedSpans = markdownExtendedSpans(),
@@ -99,8 +96,7 @@ fun Markdown(
     modifier = modifier,
     padding = padding,
     dimens = dimens,
-    flavour = flavour,
-    parser = parser,
+    engine = engine,
     imageTransformer = imageTransformer,
     annotator = annotator,
     extendedSpans = extendedSpans,
@@ -111,50 +107,6 @@ fun Markdown(
     lookupLinks = lookupLinks,
     retainState = retainState,
     immediate = immediate,
-    loading = loading,
-    success = success,
-    error = error,
-)
-
-@Deprecated(message = "Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
-@Composable
-fun Markdown(
-    content: String,
-    colors: MarkdownColors = markdownColor(),
-    typography: MarkdownTypography = markdownTypography(),
-    modifier: Modifier = Modifier.fillMaxSize(),
-    padding: MarkdownPadding = markdownPadding(),
-    dimens: MarkdownDimens = markdownDimens(),
-    flavour: MarkdownFlavourDescriptor = remember { GFMFlavourDescriptor() },
-    parser: MarkdownParser = remember(flavour) { MarkdownParser(flavour, cancellationToken = CancellationToken.NonCancellable) },
-    imageTransformer: ImageTransformer = remember { NoOpImageTransformerImpl() },
-    annotator: MarkdownAnnotator = markdownAnnotator(),
-    extendedSpans: MarkdownExtendedSpans = markdownExtendedSpans(),
-    inlineContent: MarkdownInlineContent = markdownInlineContent(),
-    components: MarkdownComponents = markdownComponents(checkbox = { MarkdownCheckBox(it.content, it.node, it.typography.text) }),
-    animations: MarkdownAnimations = markdownAnimations(),
-    referenceLinkHandler: ReferenceLinkHandler = remember(content) { ReferenceLinkHandlerImpl() },
-    loading: @Composable (modifier: Modifier) -> Unit = { Box(modifier) },
-    success: @Composable (state: State.Success, components: MarkdownComponents, modifier: Modifier) -> Unit = { state, components, modifier ->
-        MarkdownSuccess(state = state, components = components, modifier = modifier)
-    },
-    error: @Composable (modifier: Modifier) -> Unit = { Box(modifier) },
-) = com.mikepenz.markdown.compose.Markdown(
-    content = content,
-    colors = colors,
-    typography = typography,
-    modifier = modifier,
-    padding = padding,
-    dimens = dimens,
-    flavour = flavour,
-    parser = parser,
-    imageTransformer = imageTransformer,
-    annotator = annotator,
-    extendedSpans = extendedSpans,
-    inlineContent = inlineContent,
-    components = components.withMaterialCheckbox(),
-    animations = animations,
-    referenceLinkHandler = referenceLinkHandler,
     loading = loading,
     success = success,
     error = error,
@@ -314,7 +266,7 @@ private fun MarkdownComponents.withMaterialCheckbox(): MarkdownComponents = reme
     val source = this
     object : MarkdownComponents by this {
         // decided inside the lambda: one which captures nothing is added to the public API by the Compose compiler
-        override val checkbox: MarkdownComponent = {
+        override val checkbox: MarkdownComponent<MarkdownNode.ListItem> = {
             // read on every use: a custom implementation may back it with state
             val set = source.checkbox
             if (set === CurrentComponentsBridge.checkbox) MarkdownCheckBox(it.content, it.node, it.typography.text) else set(it)
