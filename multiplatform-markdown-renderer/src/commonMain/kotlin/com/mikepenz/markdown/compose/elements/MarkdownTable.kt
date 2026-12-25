@@ -85,7 +85,6 @@ fun MarkdownTable(
 
     val columnsCount = remember(node) { node.findChildOfType(HEADER)?.children?.count { it.type == CELL } ?: 0 }
     val rowsCount = remember(node) { node.children.count { it.type == ROW } + 1 /* header */ }
-    val tableWidth = columnsCount * tableCellWidth
 
     val backgroundCodeColor = LocalMarkdownColors.current.tableBackground
     BoxWithConstraints(
@@ -96,6 +95,11 @@ fun MarkdownTable(
                 collectionInfo = CollectionInfo(rowCount = rowsCount, columnCount = columnsCount)
             }
     ) {
+        // Constraints packs width and height into one Long and throws if both are large: a 60000px width
+        // leaves room for a height of 32766px, a width below 8191px for any height.
+        val widthLimit = if (constraints.hasBoundedHeight && constraints.maxHeight > 32_000) 8_000 else 60_000
+        // wider tables shrink their columns through the cell weights
+        val tableWidth = (columnsCount * tableCellWidth).coerceAtMost(with(LocalDensity.current) { widthLimit.toDp() })
         val scrollable = maxWidth <= tableWidth
         Column(
             modifier = if (scrollable) {

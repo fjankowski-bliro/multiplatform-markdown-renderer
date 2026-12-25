@@ -11,15 +11,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalInspectionMode
 import com.mikepenz.markdown.utils.lookupLinkDefinition
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.withContext
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.flavours.MarkdownFlavourDescriptor
@@ -93,8 +95,9 @@ fun rememberMarkdownState(
  * A [MarkdownState] that executes the parsing of the markdown content with the [MarkdownParser] asynchronously.
  * This version accepts a suspend function block that returns the markdown content, allowing for dynamic loading.
  *
- * @param keys Optional keys that determine when the block should be re-executed. When any key changes, the block will be called again.
- * @param block A suspend function that returns the markdown content to parse.
+ * @param keys Optional keys that determine when the block should be re-executed. When any key changes, a still running
+ * block is cancelled and the block is called again.
+ * @param block A suspend function that returns the markdown content to parse. If it throws, the state becomes [State.Error].
  * @param lookupLinks Whether to lookup links in the parsed tree or not.
  * @param retainState Whether to retain the state of the [MarkdownState] or not, when the input changes
  * @param flavour The [MarkdownFlavourDescriptor] to use for parsing.
@@ -125,11 +128,7 @@ fun rememberMarkdownState(
         )
     }
 
-    val state = remember {
-        MarkdownStateImpl(input).apply {
-            parseBlocking()
-        }
-    }
+    val state = remember { MarkdownStateImpl(input) }
 
     val keysList = remember(*keys) { keys.toList() }
     val currentKeys by rememberUpdatedState(keysList)
@@ -137,11 +136,19 @@ fun rememberMarkdownState(
 
     LaunchedEffect(Unit) {
         snapshotFlow { currentKeys }
-            .conflate()
-            .collect {
+            .collectLatest {
+                if (!retainState) state.setLoading()
+                val content = try {
+                    currentBlock()
+                } catch (e: Throwable) {
+                    // rethrows if this run was cancelled; a TimeoutCancellationException from the block is an error
+                    currentCoroutineContext().ensureActive()
+                    state.setError(e)
+                    return@collectLatest
+                }
                 state.updateInput(
                     Input(
-                        content = currentBlock(),
+                        content = content,
                         lookupLinks = lookupLinks,
                         flavour = flavour,
                         parser = parser,
@@ -197,7 +204,11 @@ internal class MarkdownStateImpl(
         if (input == newInput) return // don't do anything for the same input
         input = newInput
         // if we already have content don't go back to loading if retain state is set to true
-        if (!newInput.retainState) stateFlow.value = State.Loading(input.referenceLinkHandler)
+        if (!newInput.retainState) setLoading()
+    }
+
+    internal fun setLoading() {
+        stateFlow.value = State.Loading(input.referenceLinkHandler)
     }
 
     /**
@@ -223,14 +234,16 @@ internal class MarkdownStateImpl(
      */
     internal fun parseBlocking(): State {
         return try {
-            val parsedResult = input.parser.buildMarkdownTreeFromString(input.content as CharSequence)
+            // the parser does not treat CRLF as a line break in fences and tables
+            val content = input.content.replace("\r\n", "\n")
+            val parsedResult = input.parser.buildMarkdownTreeFromString(content as CharSequence)
             if (input.lookupLinks) {
                 val links = mutableMapOf<String, String?>()
-                lookupLinkDefinition(links, parsedResult, input.content, recursive = true)
+                lookupLinkDefinition(links, parsedResult, content, recursive = true)
                 links.onEach { (key, value) -> input.referenceLinkHandler.store(key, value) }
                 linkStateFlow.value = links
             }
-            State.Success(parsedResult, input.content, input.lookupLinks, input.referenceLinkHandler)
+            State.Success(parsedResult, content, input.lookupLinks, input.referenceLinkHandler)
         } catch (error: Throwable) {
             State.Error(error, input.referenceLinkHandler)
         }.also { result ->
@@ -312,6 +325,9 @@ fun parseMarkdown(
  * Transforms a [Flow] of markdown content strings into a [Flow] of parsed [State] for use in non-composable contexts like view models.
  * As soon as the flow is collected, it will start parsing the content, and emit the state once ready.
  *
+ * A running parse always completes and is emitted; values arriving meanwhile are conflated to the latest one.
+ * Streaming consumers need `retainState = true`, otherwise every new value goes back to [State.Loading].
+ *
  * @param lookupLinks Whether to lookup links in the parsed tree or not
  * @param retainState Whether to retain the state of the [MarkdownState] or not, when the input changes
  * @param flavour The [MarkdownFlavourDescriptor] to use for parsing.
@@ -320,7 +336,6 @@ fun parseMarkdown(
  *
  * @return A [Flow] of [State] that represents the parsed markdown state.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 fun Flow<String>.asMarkdownState(
     lookupLinks: Boolean = true,
     retainState: Boolean = false,
@@ -338,7 +353,8 @@ fun Flow<String>.asMarkdownState(
             retainState = retainState,
         )
     )
-    return transformLatest { content ->
+    // not transformLatest: the parse cannot be cancelled, so a fast producer would discard every result
+    return conflate().transform { content ->
         markdownState.updateInput(
             Input(
                 content = content,

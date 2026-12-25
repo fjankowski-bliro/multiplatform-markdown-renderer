@@ -2,6 +2,23 @@
 
 #### Unreleased
 
+- **Behavior Change**: `StreamingMarkdownState.append(...)` parses on `Dispatchers.Default` instead of
+  the calling thread. It now always suspends, and an append which has started completes even if the
+  caller is cancelled. `content` can be read from any thread.
+- **Behavior Change**: While streaming, components (including `custom` and the annotator's `annotate`)
+  receive only the text of their top-level block as `MarkdownComponentModel.content`, and a copy of the
+  node whose offsets are relative to that text. The top-level node of that copy has no `parent`. Don't
+  use these offsets as keys across blocks, or to index into `StreamingMarkdownState.content`.
+  Rendering a parsed `State.Success` is unchanged.
+- **Behavior Change**: Quotes, lists and inline elements nested deeper than 50 levels show their Markdown
+  source as plain text, instead of overflowing the stack.
+- **Behavior Change**: In `rememberMarkdownState(vararg keys) { ... }`, a key change now cancels a still
+  running block instead of waiting for it. If the keys change faster than the block completes, no result
+  is shown until they settle.
+- **Behavior Change**: Line endings are normalized. `State.Success.content` has CRLF replaced by LF, and
+  `StreamingMarkdownState.content` has CRLF and lone CR replaced by LF. With such input, `content` no
+  longer equals the input string, and node offsets refer to `content`, not to the input.
+
 #### Version 0.47.0
 
 - **Dependency Upgrade**: Kotlin 2.4.10 → 2.5.0, Compose Multiplatform 1.12.0 → 1.13, and

@@ -23,6 +23,7 @@ import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.LocalMarkdownPadding
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.MarkdownElement
+import com.mikepenz.markdown.compose.MarkdownNesting
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes.Companion.EOL
 import org.intellij.markdown.ast.ASTNode
@@ -73,7 +74,7 @@ fun MarkdownBlockQuote(
                 if (child.type == MarkdownElementTypes.BLOCK_QUOTE) {
                     // if block quote is nested, and comes after non block quote, add padding
                     if (!priorNestedQuote && index != 0) Spacer(Modifier.height(blockQuoteText.calculateBottomPadding()))
-                    MarkdownBlockQuote(content = content, node = child, style = style)
+                    MarkdownNesting(child, content) { MarkdownBlockQuote(content = content, node = child, style = style) }
                     priorNestedQuote = true
                 } else if (child.type == EOL) {
                     Spacer(Modifier.height(blockQuoteEmptyLineHeight))

@@ -83,4 +83,15 @@ class ParseMarkdownTest {
         val error = assertIs<State.Error>(state)
         assertEquals(failure, error.result)
     }
+
+    @Test
+    fun parseMarkdown_crlf_parsesLikeLf() {
+        val lf = "```\na\n```\ntail\n\n| a |\n|---|\n| 1 |\n"
+
+        val expected = assertIs<State.Success>(parseMarkdown(lf))
+        val actual = assertIs<State.Success>(parseMarkdown(lf.replace("\n", "\r\n")))
+
+        assertEquals(lf, actual.content)
+        assertEquals(expected.node.children.map { it.type }, actual.node.children.map { it.type })
+    }
 }

@@ -189,6 +189,31 @@ class StreamingMarkdownStateTest {
         assertTrue(state.links.value.isEmpty())
     }
 
+    @Test
+    fun appendNormalisesCrlfIncludingPairsSplitAcrossChunks() = runTest {
+        val state = streamingState()
+
+        state.append("```\r\na\r")
+        val snapshot = state.append("\n```\r\ntail")
+
+        assertEquals("```\na\n```\ntail", state.content.toString())
+        val types = (snapshot.stableAst + snapshot.unstableAstTail).types()
+        assertTrue(MarkdownElementTypes.CODE_FENCE in types)
+        assertTrue(MarkdownElementTypes.PARAGRAPH in types)
+    }
+
+    @Test
+    fun appendTurnsLoneCarriageReturnsIntoLineBreaks() = runTest {
+        val state = streamingState()
+
+        state.append("# Title\rbody\r")
+        state.append("")
+        state.append("\nmore\r")
+        state.append("\rend")
+
+        assertEquals("# Title\nbody\nmore\n\nend", state.content.toString())
+    }
+
     private fun streamingState(
         lookupLinks: Boolean = true,
         referenceLinkHandler: ReferenceLinkHandler = ReferenceLinkHandlerImpl(),

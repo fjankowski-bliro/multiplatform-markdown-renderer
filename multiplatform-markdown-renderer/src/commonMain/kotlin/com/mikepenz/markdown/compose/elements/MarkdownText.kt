@@ -50,6 +50,8 @@ import com.mikepenz.markdown.model.ImageTransformer
 import com.mikepenz.markdown.model.ImageWidth
 import com.mikepenz.markdown.model.MarkdownAnnotatorConfig
 import com.mikepenz.markdown.utils.MARKDOWN_TAG_IMAGE_URL
+import com.mikepenz.markdown.utils.isNestedTooDeep
+import com.mikepenz.markdown.utils.preOrder
 import com.mikepenz.markdown.utils.toPxOrZero
 import org.intellij.markdown.IElementType
 import org.intellij.markdown.MarkdownElementTypes
@@ -263,15 +265,9 @@ fun MarkdownText(
     }
 }
 
-internal fun collectImageNodes(root: ASTNode): List<ASTNode> {
-    val list = mutableListOf<ASTNode>()
-    fun visit(n: ASTNode) {
-        if (n.type == MarkdownElementTypes.IMAGE) list += n
-        n.children.forEach { visit(it) }
-    }
-    visit(root)
-    return list
-}
+// stops where the annotator does, so both count the same images
+internal fun collectImageNodes(root: ASTNode): List<ASTNode> =
+    root.preOrder { !it.isNestedTooDeep() }.filter { it.type == MarkdownElementTypes.IMAGE }.toList()
 
 internal data class BlockImageRange(val url: String, val start: Int, val end: Int, val imageNode: ASTNode?)
 
