@@ -12,9 +12,13 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
 import com.mikepenz.markdown.model.MarkdownAnnotator
 import com.mikepenz.markdown.model.ReferenceLinkHandler
 import com.mikepenz.markdown.model.markdownAnnotator
+import com.mikepenz.markdown.parser.JetBrainsNodeConverter
+import com.mikepenz.markdown.parser.LinkTarget
+import com.mikepenz.markdown.parser.MarkdownNode
 import com.mikepenz.markdown.utils.MARKDOWN_TAG_IMAGE_URL
 import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import com.mikepenz.markdown.utils.innerList
@@ -250,10 +254,21 @@ fun AnnotatedString.Builder.buildMarkdownAnnotatedString(
     content: String,
     node: ASTNode,
     annotatorSettings: AnnotatorSettings,
-) = buildMarkdownAnnotatedString(
-    content = content,
-    children = node.children,
-    annotatorSettings = annotatorSettings,
+) {
+    // Custom annotators expect every token of the JetBrains parser, and may open and close styles in different ones
+    if (annotatorSettings.annotator.annotate == null && node.type in TEXT_CONTAINERS) {
+        appendInlines(content, JetBrainsNodeConverter(content).line(node), annotatorSettings)
+    } else {
+        buildMarkdownAnnotatedString(content, node.children, annotatorSettings)
+    }
+}
+
+/** Nodes with nothing but inline content. */
+private val TEXT_CONTAINERS = setOf(
+    MarkdownElementTypes.PARAGRAPH,
+    MarkdownTokenTypes.ATX_CONTENT,
+    MarkdownTokenTypes.SETEXT_CONTENT,
+    GFMTokenTypes.CELL,
 )
 
 /**
@@ -387,3 +402,74 @@ fun AnnotatedString.Builder.buildMarkdownAnnotatedString(
         }
     }
 }
+
+/**
+ * Appends [nodes] of the given [content].
+ *
+ * Doesn't call [MarkdownAnnotator.annotate], which expects nodes of the JetBrains parser.
+ *
+ * @param inLink Whether to append links as text, as links can't contain links.
+ */
+internal fun AnnotatedString.Builder.appendInlines(
+    content: String,
+    nodes: List<MarkdownNode.Inline>,
+    annotatorSettings: AnnotatorSettings,
+    inLink: Boolean = false,
+) {
+    fun appendStyled(style: SpanStyle, children: List<MarkdownNode.Inline>) =
+        withStyle(style) { appendInlines(content, children, annotatorSettings, inLink) }
+
+    nodes.forEach { node ->
+        when (node) {
+            is MarkdownNode.Text -> append(node.text)
+            is MarkdownNode.SoftBreak -> append(if (annotatorSettings.annotator.config.eolAsNewLine) '\n' else ' ')
+            is MarkdownNode.HardBreak -> append('\n')
+            is MarkdownNode.Emphasis -> appendStyled(SpanStyle(fontStyle = FontStyle.Italic), node.children)
+            is MarkdownNode.Strong -> appendStyled(SpanStyle(fontWeight = FontWeight.Bold), node.children)
+            is MarkdownNode.Strikethrough -> appendStyled(SpanStyle(textDecoration = TextDecoration.LineThrough), node.children)
+            is MarkdownNode.Highlight -> appendStyled(annotatorSettings.highlightSpanStyle, node.children)
+            is MarkdownNode.CodeSpan -> withStyle(annotatorSettings.codeSpanStyle) { append(" ${node.code} ") }
+            is MarkdownNode.Link -> appendLink(content, node, annotatorSettings, inLink)
+            is MarkdownNode.Image -> node.target.resolve(annotatorSettings.referenceLinkHandler)?.let { url ->
+                appendInlineContent("${MARKDOWN_TAG_IMAGE_URL}_$url", url)
+            }
+
+            // Formulas are not typeset, show their source instead of nothing
+            is MarkdownNode.Math -> append(content.substring(node.start, node.end))
+            is MarkdownNode.HtmlInline -> Unit
+            is MarkdownNode.CustomInline -> appendInlines(content, node.children.filterIsInstance<MarkdownNode.Inline>(), annotatorSettings, inLink)
+        }
+    }
+}
+
+private fun AnnotatedString.Builder.appendLink(
+    content: String,
+    link: MarkdownNode.Link,
+    annotatorSettings: AnnotatorSettings,
+    inLink: Boolean,
+) {
+    val url = link.target.resolve(annotatorSettings.referenceLinkHandler)
+    when {
+        inLink || url == null && link.target is LinkTarget.Url -> appendInlines(content, link.children, annotatorSettings, inLink)
+        url == null -> {
+            // Undefined references are shown as written
+            append('[')
+            appendInlines(content, link.children, annotatorSettings)
+            append(content.substring(link.children.lastOrNull()?.end ?: (link.start + 1), link.end))
+        }
+
+        else -> {
+            val text = link.children.firstOrNull()
+            if (link.target is LinkTarget.Url && text is MarkdownNode.Text) annotatorSettings.referenceLinkHandler?.store(text.text, url)
+            withLink(LinkAnnotation.Url(url, annotatorSettings.linkTextSpanStyle, annotatorSettings.linkInteractionListener)) {
+                appendInlines(content, link.children, annotatorSettings, inLink = true)
+            }
+        }
+    }
+}
+
+private fun LinkTarget.resolve(referenceLinkHandler: ReferenceLinkHandler?): String? = when (this) {
+    is LinkTarget.Url -> destination
+    // Handlers expect labels with their brackets
+    is LinkTarget.Reference -> referenceLinkHandler?.find("[$label]")
+}?.takeIf { it.isNotEmpty() }

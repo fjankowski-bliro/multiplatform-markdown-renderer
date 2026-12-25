@@ -6,6 +6,10 @@
   the surrounding block, empty code blocks no longer show their closing fence, and code blocks
   without a closing fence show their last line. While streaming, the line being written is
   therefore visible, including a closing fence that is not complete yet.
+- **Behavior Change**: Text without a custom `annotate` lambda renders entities such as `&amp;` as their
+  character. It also no longer drops parts of the source, e.g. `<String>` in inline code, or adds an
+  extra space where an indented line continues a paragraph. Text with a custom `annotate` lambda is
+  unchanged.
 
 #### Version 0.47.0
 

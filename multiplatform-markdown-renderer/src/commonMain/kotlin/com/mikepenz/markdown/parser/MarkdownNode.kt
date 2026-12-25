@@ -250,7 +250,11 @@ sealed interface MarkdownNode {
         val code: String,
     ) : Inline
 
-    /** Any kind of link, including plain URLs and email addresses. Links don't contain other links. */
+    /**
+     * Any kind of link, including plain URLs and email addresses.
+     *
+     * Only a [LinkTarget.Reference] can contain other links, which are used when the reference is not defined.
+     */
     @Immutable
     data class Link(
         override val start: Int,
@@ -299,7 +303,8 @@ sealed interface LinkTarget {
     data class Url(val destination: String) : LinkTarget
 
     /**
-     * A reference such as `[label]`, for the `ReferenceLinkHandler` to look up. The [label] has no brackets.
+     * A reference such as `[label]`, for the `ReferenceLinkHandler` to look up. The [label] has no brackets, and keeps its
+     * entities.
      *
      * Engines don't look references up themselves, as the handler may know labels the document doesn't define.
      */

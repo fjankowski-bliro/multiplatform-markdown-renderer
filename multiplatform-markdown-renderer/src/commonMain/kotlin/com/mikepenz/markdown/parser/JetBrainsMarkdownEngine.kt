@@ -178,7 +178,8 @@ internal class JetBrainsNodeConverter(private val source: CharSequence) {
         .filter { it.type != MarkdownTokenTypes.BLOCK_QUOTE && it.type != MarkdownTokenTypes.WHITE_SPACE }
         .joinToString("") { it.raw }
 
-    private fun line(node: ASTNode) = inlines(node.children, trim = true)
+    /** The content of a paragraph, heading or table cell. */
+    fun line(node: ASTNode): List<Inline> = inlines(node.children, trim = true)
 
     /**
      * @param trim Whether to remove spaces at the start and end, those around line breaks are always removed.
@@ -253,7 +254,8 @@ internal class JetBrainsNodeConverter(private val source: CharSequence) {
                 MarkdownElementTypes.IMAGE -> add(image(node))
 
                 in LINKS -> {
-                    val children = inlines(linkText(node), inLink = true)
+                    // An undefined reference is just text, so URLs in it have to stay links
+                    val children = inlines(linkText(node), inLink = inLink || node.type == MarkdownElementTypes.INLINE_LINK)
                     if (inLink) {
                         finishText()
                         // Within a link, `[1]` is most likely just text
@@ -281,7 +283,10 @@ internal class JetBrainsNodeConverter(private val source: CharSequence) {
                     node.type == MarkdownTokenTypes.GT && previousType == MarkdownTokenTypes.EMAIL_AUTOLINK -> Unit
                     node.children.isNotEmpty() -> add(JetBrainsInline(start, end, node.type, inlines(node.children, inLink = inLink)))
                     else -> {
-                        if (textStart == -1) textStart = start
+                        // Several spaces are shown as one, start over at the last of them
+                        val isSpace = node.type == MarkdownTokenTypes.WHITE_SPACE
+                        if (isSpace && end - start > 1) finishText()
+                        if (textStart == -1) textStart = if (isSpace) end - 1 else start
                         textEnd = end
                     }
                 }
@@ -319,7 +324,9 @@ internal class JetBrainsNodeConverter(private val source: CharSequence) {
         return if (label != null) LinkTarget.Reference(label(label)) else LinkTarget.Url(destination(link))
     }
 
-    private fun label(node: ASTNode) = unescape(node.raw.removeSurrounding("[", "]"))
+    /** Keeps entities, as `lookupLinkDefinition` stores labels with them. */
+    private fun label(node: ASTNode) =
+        EntityConverter.replaceEntities(node.raw.removeSurrounding("[", "]"), processEntities = false, processEscapes = true)
 
     private fun destination(node: ASTNode): String {
         // A URL in angle brackets is parsed as a link of its own
