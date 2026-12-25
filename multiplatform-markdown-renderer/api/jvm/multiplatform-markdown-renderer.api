@@ -190,6 +190,8 @@ public final class com/mikepenz/markdown/compose/elements/ComposableSingletons$M
 	public static final field INSTANCE Lcom/mikepenz/markdown/compose/elements/ComposableSingletons$MarkdownCodeKt;
 	public fun <init> ()V
 	public final fun getLambda$-449689539$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
+	public final fun getLambda$-697512986$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
+	public final fun getLambda$384430282$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
 	public final fun getLambda$591785369$com_mikepenz_multiplatform_markdown_renderer ()Lkotlin/jvm/functions/Function5;
 }
 
@@ -207,7 +209,9 @@ public final class com/mikepenz/markdown/compose/elements/MarkdownCheckBoxKt {
 
 public final class com/mikepenz/markdown/compose/elements/MarkdownCodeKt {
 	public static final fun MarkdownCodeBackground-ymN66Js (JLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/foundation/BorderStroke;FZLjava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownCodeBlock (Lcom/mikepenz/markdown/parser/MarkdownNode$IndentedCode;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MarkdownCodeBlock (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MarkdownCodeFence (Lcom/mikepenz/markdown/parser/MarkdownNode$FencedCode;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MarkdownCodeFence (Ljava/lang/String;Lorg/intellij/markdown/ast/ASTNode;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -972,6 +976,619 @@ public final class com/mikepenz/markdown/model/StreamingMarkdownState$Snapshot {
 public final class com/mikepenz/markdown/model/StreamingMarkdownStateKt {
 	public static final fun collectAsStreamingMarkdownState (Lkotlinx/coroutines/flow/Flow;ZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Landroidx/compose/runtime/Composer;II)Lcom/mikepenz/markdown/model/StreamingMarkdownState;
 	public static final fun rememberStreamingMarkdownState (ZLorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lcom/mikepenz/markdown/model/ReferenceLinkHandler;Landroidx/compose/runtime/Composer;II)Lcom/mikepenz/markdown/model/StreamingMarkdownState;
+}
+
+public final class com/mikepenz/markdown/parser/JetBrainsBlock : com/mikepenz/markdown/parser/MarkdownNode$CustomBlock {
+	public static final field $stable I
+	public fun <init> (IILorg/intellij/markdown/IElementType;Ljava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Lorg/intellij/markdown/IElementType;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (IILorg/intellij/markdown/IElementType;Ljava/util/List;)Lcom/mikepenz/markdown/parser/JetBrainsBlock;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/JetBrainsBlock;IILorg/intellij/markdown/IElementType;Ljava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/JetBrainsBlock;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public final fun getType ()Lorg/intellij/markdown/IElementType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/JetBrainsInline : com/mikepenz/markdown/parser/MarkdownNode$CustomInline {
+	public static final field $stable I
+	public fun <init> (IILorg/intellij/markdown/IElementType;Ljava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Lorg/intellij/markdown/IElementType;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (IILorg/intellij/markdown/IElementType;Ljava/util/List;)Lcom/mikepenz/markdown/parser/JetBrainsInline;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/JetBrainsInline;IILorg/intellij/markdown/IElementType;Ljava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/JetBrainsInline;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public final fun getType ()Lorg/intellij/markdown/IElementType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/JetBrainsMarkdownEngine : com/mikepenz/markdown/parser/MarkdownEngine {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;)V
+	public synthetic fun <init> (Lorg/intellij/markdown/flavours/MarkdownFlavourDescriptor;Lorg/intellij/markdown/parser/MarkdownParser;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun openStream ()Lcom/mikepenz/markdown/parser/MarkdownStream;
+	public fun parse (Ljava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownNode$Document;
+}
+
+public abstract interface class com/mikepenz/markdown/parser/LinkTarget {
+}
+
+public final class com/mikepenz/markdown/parser/LinkTarget$Reference : com/mikepenz/markdown/parser/LinkTarget {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/mikepenz/markdown/parser/LinkTarget$Reference;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/LinkTarget$Reference;Ljava/lang/String;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/LinkTarget$Reference;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/LinkTarget$Url : com/mikepenz/markdown/parser/LinkTarget {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/mikepenz/markdown/parser/LinkTarget$Url;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/LinkTarget$Url;Ljava/lang/String;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/LinkTarget$Url;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDestination ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/mikepenz/markdown/parser/MarkdownEngine {
+	public abstract fun openStream ()Lcom/mikepenz/markdown/parser/MarkdownStream;
+	public abstract fun parse (Ljava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownNode$Document;
+}
+
+public abstract interface class com/mikepenz/markdown/parser/MarkdownNode {
+	public fun getChildren ()Ljava/util/List;
+	public abstract fun getEnd ()I
+	public abstract fun getStart ()I
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Alert : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public static final field $stable I
+	public fun <init> (IILcom/mikepenz/markdown/model/MarkdownAlertType;Ljava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Lcom/mikepenz/markdown/model/MarkdownAlertType;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (IILcom/mikepenz/markdown/model/MarkdownAlertType;Ljava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$Alert;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Alert;IILcom/mikepenz/markdown/model/MarkdownAlertType;Ljava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Alert;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public final fun getType ()Lcom/mikepenz/markdown/model/MarkdownAlertType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/mikepenz/markdown/parser/MarkdownNode$Block : com/mikepenz/markdown/parser/MarkdownNode {
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Block$DefaultImpls {
+	public static fun getChildren (Lcom/mikepenz/markdown/parser/MarkdownNode$Block;)Ljava/util/List;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$BlockQuote : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public static final field $stable I
+	public fun <init> (IILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$BlockQuote;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$BlockQuote;IILjava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$BlockQuote;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$BulletList : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public static final field $stable I
+	public fun <init> (IILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$BulletList;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$BulletList;IILjava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$BulletList;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$CodeSpan : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public static final field $stable I
+	public fun <init> (IILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (IILjava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownNode$CodeSpan;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$CodeSpan;IILjava/lang/String;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$CodeSpan;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public final fun getCode ()Ljava/lang/String;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/mikepenz/markdown/parser/MarkdownNode$CustomBlock : com/mikepenz/markdown/parser/MarkdownNode$Block {
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$CustomBlock$DefaultImpls {
+	public static fun getChildren (Lcom/mikepenz/markdown/parser/MarkdownNode$CustomBlock;)Ljava/util/List;
+}
+
+public abstract interface class com/mikepenz/markdown/parser/MarkdownNode$CustomInline : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$CustomInline$DefaultImpls {
+	public static fun getChildren (Lcom/mikepenz/markdown/parser/MarkdownNode$CustomInline;)Ljava/util/List;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$DefaultImpls {
+	public static fun getChildren (Lcom/mikepenz/markdown/parser/MarkdownNode;)Ljava/util/List;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Document : com/mikepenz/markdown/parser/MarkdownNode {
+	public static final field $stable I
+	public fun <init> (IILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$Document;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Document;IILjava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Document;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Emphasis : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public static final field $stable I
+	public fun <init> (IILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$Emphasis;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Emphasis;IILjava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Emphasis;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$FencedCode : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public static final field $stable I
+	public fun <init> (IILjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (IILjava/lang/String;Ljava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownNode$FencedCode;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$FencedCode;IILjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$FencedCode;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public final fun getCode ()Ljava/lang/String;
+	public fun getEnd ()I
+	public final fun getInfo ()Ljava/lang/String;
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$HardBreak : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public static final field $stable I
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lcom/mikepenz/markdown/parser/MarkdownNode$HardBreak;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$HardBreak;IIILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$HardBreak;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Heading : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public static final field $stable I
+	public fun <init> (IIILjava/util/List;Z)V
+	public synthetic fun <init> (IIILjava/util/List;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Z
+	public final fun copy (IIILjava/util/List;Z)Lcom/mikepenz/markdown/parser/MarkdownNode$Heading;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Heading;IIILjava/util/List;ZILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Heading;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public final fun getLevel ()I
+	public final fun getSetext ()Z
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Highlight : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public static final field $stable I
+	public fun <init> (IILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$Highlight;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Highlight;IILjava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Highlight;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$HorizontalRule : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public static final field $stable I
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lcom/mikepenz/markdown/parser/MarkdownNode$HorizontalRule;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$HorizontalRule;IIILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$HorizontalRule;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$HtmlBlock : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public static final field $stable I
+	public fun <init> (IILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (IILjava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownNode$HtmlBlock;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$HtmlBlock;IILjava/lang/String;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$HtmlBlock;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public final fun getHtml ()Ljava/lang/String;
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$HtmlInline : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public static final field $stable I
+	public fun <init> (IILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (IILjava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownNode$HtmlInline;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$HtmlInline;IILjava/lang/String;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$HtmlInline;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public final fun getHtml ()Ljava/lang/String;
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Image : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public static final field $stable I
+	public fun <init> (IILcom/mikepenz/markdown/parser/LinkTarget;Ljava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Lcom/mikepenz/markdown/parser/LinkTarget;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (IILcom/mikepenz/markdown/parser/LinkTarget;Ljava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownNode$Image;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Image;IILcom/mikepenz/markdown/parser/LinkTarget;Ljava/lang/String;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Image;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlt ()Ljava/lang/String;
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public final fun getTarget ()Lcom/mikepenz/markdown/parser/LinkTarget;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$IndentedCode : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public static final field $stable I
+	public fun <init> (IILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (IILjava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownNode$IndentedCode;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$IndentedCode;IILjava/lang/String;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$IndentedCode;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public final fun getCode ()Ljava/lang/String;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/mikepenz/markdown/parser/MarkdownNode$Inline : com/mikepenz/markdown/parser/MarkdownNode {
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Inline$DefaultImpls {
+	public static fun getChildren (Lcom/mikepenz/markdown/parser/MarkdownNode$Inline;)Ljava/util/List;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Link : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public static final field $stable I
+	public fun <init> (IILcom/mikepenz/markdown/parser/LinkTarget;Ljava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Lcom/mikepenz/markdown/parser/LinkTarget;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (IILcom/mikepenz/markdown/parser/LinkTarget;Ljava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$Link;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Link;IILcom/mikepenz/markdown/parser/LinkTarget;Ljava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Link;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public final fun getTarget ()Lcom/mikepenz/markdown/parser/LinkTarget;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$LinkDefinition : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public static final field $stable I
+	public fun <init> (IILjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (IILjava/lang/String;Ljava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownNode$LinkDefinition;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$LinkDefinition;IILjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$LinkDefinition;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public final fun getDestination ()Ljava/lang/String;
+	public fun getEnd ()I
+	public final fun getLabel ()Ljava/lang/String;
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$ListItem : com/mikepenz/markdown/parser/MarkdownNode {
+	public static final field $stable I
+	public fun <init> (IILjava/lang/String;Ljava/lang/Boolean;Ljava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (IILjava/lang/String;Ljava/lang/Boolean;Ljava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$ListItem;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$ListItem;IILjava/lang/String;Ljava/lang/Boolean;Ljava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$ListItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChecked ()Ljava/lang/Boolean;
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public final fun getMarker ()Ljava/lang/String;
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Math : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public static final field $stable I
+	public fun <init> (IILjava/lang/String;Z)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun copy (IILjava/lang/String;Z)Lcom/mikepenz/markdown/parser/MarkdownNode$Math;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Math;IILjava/lang/String;ZILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Math;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public final fun getDisplay ()Z
+	public fun getEnd ()I
+	public final fun getFormula ()Ljava/lang/String;
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$OrderedList : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public static final field $stable I
+	public fun <init> (IIILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (IIILjava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$OrderedList;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$OrderedList;IIILjava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$OrderedList;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public final fun getFirstNumber ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Paragraph : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public static final field $stable I
+	public fun <init> (IILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$Paragraph;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Paragraph;IILjava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Paragraph;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$SoftBreak : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public static final field $stable I
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lcom/mikepenz/markdown/parser/MarkdownNode$SoftBreak;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$SoftBreak;IIILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$SoftBreak;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Strikethrough : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public static final field $stable I
+	public fun <init> (IILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$Strikethrough;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Strikethrough;IILjava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Strikethrough;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Strong : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public static final field $stable I
+	public fun <init> (IILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$Strong;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Strong;IILjava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Strong;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Table : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public static final field $stable I
+	public fun <init> (IILcom/mikepenz/markdown/parser/MarkdownNode$TableRow;Ljava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Lcom/mikepenz/markdown/parser/MarkdownNode$TableRow;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (IILcom/mikepenz/markdown/parser/MarkdownNode$TableRow;Ljava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$Table;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Table;IILcom/mikepenz/markdown/parser/MarkdownNode$TableRow;Ljava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Table;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public final fun getHeader ()Lcom/mikepenz/markdown/parser/MarkdownNode$TableRow;
+	public final fun getRows ()Ljava/util/List;
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$TableCell : com/mikepenz/markdown/parser/MarkdownNode {
+	public static final field $stable I
+	public fun <init> (IILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$TableCell;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$TableCell;IILjava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$TableCell;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$TableRow : com/mikepenz/markdown/parser/MarkdownNode {
+	public static final field $stable I
+	public fun <init> (IILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownNode$TableRow;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$TableRow;IILjava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$TableRow;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNode$Text : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public static final field $stable I
+	public fun <init> (IILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (IILjava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownNode$Text;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownNode$Text;IILjava/lang/String;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownNode$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getEnd ()I
+	public fun getStart ()I
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/mikepenz/markdown/parser/MarkdownStream {
+	public abstract fun append (Ljava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownStream$Snapshot;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownStream$Snapshot {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Lcom/mikepenz/markdown/parser/MarkdownStream$Snapshot;
+	public static synthetic fun copy$default (Lcom/mikepenz/markdown/parser/MarkdownStream$Snapshot;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/mikepenz/markdown/parser/MarkdownStream$Snapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStable ()Ljava/util/List;
+	public final fun getTail ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/mikepenz/markdown/utils/EntityConverter {

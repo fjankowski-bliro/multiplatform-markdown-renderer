@@ -363,6 +363,31 @@ abstract interface com.mikepenz.markdown.model/StreamingMarkdownState { // com.m
     }
 }
 
+abstract interface com.mikepenz.markdown.parser/MarkdownEngine { // com.mikepenz.markdown.parser/MarkdownEngine|null[0]
+    abstract fun openStream(): com.mikepenz.markdown.parser/MarkdownStream // com.mikepenz.markdown.parser/MarkdownEngine.openStream|openStream(){}[0]
+    abstract fun parse(kotlin/String): com.mikepenz.markdown.parser/MarkdownNode.Document // com.mikepenz.markdown.parser/MarkdownEngine.parse|parse(kotlin.String){}[0]
+}
+
+abstract interface com.mikepenz.markdown.parser/MarkdownStream { // com.mikepenz.markdown.parser/MarkdownStream|null[0]
+    abstract fun append(kotlin/String): com.mikepenz.markdown.parser/MarkdownStream.Snapshot // com.mikepenz.markdown.parser/MarkdownStream.append|append(kotlin.String){}[0]
+
+    final class Snapshot { // com.mikepenz.markdown.parser/MarkdownStream.Snapshot|null[0]
+        constructor <init>(kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block>, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block>) // com.mikepenz.markdown.parser/MarkdownStream.Snapshot.<init>|<init>(kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Block>;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Block>){}[0]
+
+        final val stable // com.mikepenz.markdown.parser/MarkdownStream.Snapshot.stable|{}stable[0]
+            final fun <get-stable>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> // com.mikepenz.markdown.parser/MarkdownStream.Snapshot.stable.<get-stable>|<get-stable>(){}[0]
+        final val tail // com.mikepenz.markdown.parser/MarkdownStream.Snapshot.tail|{}tail[0]
+            final fun <get-tail>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> // com.mikepenz.markdown.parser/MarkdownStream.Snapshot.tail.<get-tail>|<get-tail>(){}[0]
+
+        final fun component1(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> // com.mikepenz.markdown.parser/MarkdownStream.Snapshot.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> // com.mikepenz.markdown.parser/MarkdownStream.Snapshot.component2|component2(){}[0]
+        final fun copy(kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> = ...): com.mikepenz.markdown.parser/MarkdownStream.Snapshot // com.mikepenz.markdown.parser/MarkdownStream.Snapshot.copy|copy(kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Block>;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Block>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownStream.Snapshot.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownStream.Snapshot.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownStream.Snapshot.toString|toString(){}[0]
+    }
+}
+
 sealed interface com.mikepenz.markdown.model/State { // com.mikepenz.markdown.model/State|null[0]
     abstract val referenceLinkHandler // com.mikepenz.markdown.model/State.referenceLinkHandler|{}referenceLinkHandler[0]
         abstract fun <get-referenceLinkHandler>(): com.mikepenz.markdown.model/ReferenceLinkHandler // com.mikepenz.markdown.model/State.referenceLinkHandler.<get-referenceLinkHandler>|<get-referenceLinkHandler>(){}[0]
@@ -416,6 +441,612 @@ sealed interface com.mikepenz.markdown.model/State { // com.mikepenz.markdown.mo
         final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.model/State.Success.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.mikepenz.markdown.model/State.Success.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.mikepenz.markdown.model/State.Success.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.mikepenz.markdown.parser/LinkTarget { // com.mikepenz.markdown.parser/LinkTarget|null[0]
+    final class Reference : com.mikepenz.markdown.parser/LinkTarget { // com.mikepenz.markdown.parser/LinkTarget.Reference|null[0]
+        constructor <init>(kotlin/String) // com.mikepenz.markdown.parser/LinkTarget.Reference.<init>|<init>(kotlin.String){}[0]
+
+        final val label // com.mikepenz.markdown.parser/LinkTarget.Reference.label|{}label[0]
+            final fun <get-label>(): kotlin/String // com.mikepenz.markdown.parser/LinkTarget.Reference.label.<get-label>|<get-label>(){}[0]
+
+        final fun component1(): kotlin/String // com.mikepenz.markdown.parser/LinkTarget.Reference.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.mikepenz.markdown.parser/LinkTarget.Reference // com.mikepenz.markdown.parser/LinkTarget.Reference.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/LinkTarget.Reference.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/LinkTarget.Reference.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/LinkTarget.Reference.toString|toString(){}[0]
+    }
+
+    final class Url : com.mikepenz.markdown.parser/LinkTarget { // com.mikepenz.markdown.parser/LinkTarget.Url|null[0]
+        constructor <init>(kotlin/String) // com.mikepenz.markdown.parser/LinkTarget.Url.<init>|<init>(kotlin.String){}[0]
+
+        final val destination // com.mikepenz.markdown.parser/LinkTarget.Url.destination|{}destination[0]
+            final fun <get-destination>(): kotlin/String // com.mikepenz.markdown.parser/LinkTarget.Url.destination.<get-destination>|<get-destination>(){}[0]
+
+        final fun component1(): kotlin/String // com.mikepenz.markdown.parser/LinkTarget.Url.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.mikepenz.markdown.parser/LinkTarget.Url // com.mikepenz.markdown.parser/LinkTarget.Url.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/LinkTarget.Url.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/LinkTarget.Url.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/LinkTarget.Url.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.mikepenz.markdown.parser/MarkdownNode { // com.mikepenz.markdown.parser/MarkdownNode|null[0]
+    abstract val end // com.mikepenz.markdown.parser/MarkdownNode.end|{}end[0]
+        abstract fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.end.<get-end>|<get-end>(){}[0]
+    abstract val start // com.mikepenz.markdown.parser/MarkdownNode.start|{}start[0]
+        abstract fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.start.<get-start>|<get-start>(){}[0]
+    open val children // com.mikepenz.markdown.parser/MarkdownNode.children|{}children[0]
+        open fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode> // com.mikepenz.markdown.parser/MarkdownNode.children.<get-children>|<get-children>(){}[0]
+
+    abstract interface CustomBlock : com.mikepenz.markdown.parser/MarkdownNode.Block // com.mikepenz.markdown.parser/MarkdownNode.CustomBlock|null[0]
+
+    abstract interface CustomInline : com.mikepenz.markdown.parser/MarkdownNode.Inline // com.mikepenz.markdown.parser/MarkdownNode.CustomInline|null[0]
+
+    sealed interface Block : com.mikepenz.markdown.parser/MarkdownNode // com.mikepenz.markdown.parser/MarkdownNode.Block|null[0]
+
+    sealed interface Inline : com.mikepenz.markdown.parser/MarkdownNode // com.mikepenz.markdown.parser/MarkdownNode.Inline|null[0]
+
+    final class Alert : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.Alert|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, com.mikepenz.markdown.model/MarkdownAlertType, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block>) // com.mikepenz.markdown.parser/MarkdownNode.Alert.<init>|<init>(kotlin.Int;kotlin.Int;com.mikepenz.markdown.model.MarkdownAlertType;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Block>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.Alert.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> // com.mikepenz.markdown.parser/MarkdownNode.Alert.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Alert.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Alert.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Alert.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Alert.start.<get-start>|<get-start>(){}[0]
+        final val type // com.mikepenz.markdown.parser/MarkdownNode.Alert.type|{}type[0]
+            final fun <get-type>(): com.mikepenz.markdown.model/MarkdownAlertType // com.mikepenz.markdown.parser/MarkdownNode.Alert.type.<get-type>|<get-type>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Alert.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Alert.component2|component2(){}[0]
+        final fun component3(): com.mikepenz.markdown.model/MarkdownAlertType // com.mikepenz.markdown.parser/MarkdownNode.Alert.component3|component3(){}[0]
+        final fun component4(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> // com.mikepenz.markdown.parser/MarkdownNode.Alert.component4|component4(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., com.mikepenz.markdown.model/MarkdownAlertType = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> = ...): com.mikepenz.markdown.parser/MarkdownNode.Alert // com.mikepenz.markdown.parser/MarkdownNode.Alert.copy|copy(kotlin.Int;kotlin.Int;com.mikepenz.markdown.model.MarkdownAlertType;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Block>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Alert.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Alert.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Alert.toString|toString(){}[0]
+    }
+
+    final class BlockQuote : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block>) // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Block>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> = ...): com.mikepenz.markdown.parser/MarkdownNode.BlockQuote // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.copy|copy(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Block>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.BlockQuote.toString|toString(){}[0]
+    }
+
+    final class BulletList : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.BulletList|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.ListItem>) // com.mikepenz.markdown.parser/MarkdownNode.BulletList.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.ListItem>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.BulletList.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.ListItem> // com.mikepenz.markdown.parser/MarkdownNode.BulletList.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.BulletList.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.BulletList.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.BulletList.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.BulletList.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.BulletList.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.BulletList.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.ListItem> // com.mikepenz.markdown.parser/MarkdownNode.BulletList.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.ListItem> = ...): com.mikepenz.markdown.parser/MarkdownNode.BulletList // com.mikepenz.markdown.parser/MarkdownNode.BulletList.copy|copy(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.ListItem>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.BulletList.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.BulletList.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.BulletList.toString|toString(){}[0]
+    }
+
+    final class CodeSpan : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin/String) // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.String){}[0]
+
+        final val code // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.code|{}code[0]
+            final fun <get-code>(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.code.<get-code>|<get-code>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.component2|component2(){}[0]
+        final fun component3(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ...): com.mikepenz.markdown.parser/MarkdownNode.CodeSpan // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.copy|copy(kotlin.Int;kotlin.Int;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.CodeSpan.toString|toString(){}[0]
+    }
+
+    final class Document : com.mikepenz.markdown.parser/MarkdownNode { // com.mikepenz.markdown.parser/MarkdownNode.Document|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block>) // com.mikepenz.markdown.parser/MarkdownNode.Document.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Block>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.Document.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> // com.mikepenz.markdown.parser/MarkdownNode.Document.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Document.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Document.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Document.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Document.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Document.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Document.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> // com.mikepenz.markdown.parser/MarkdownNode.Document.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> = ...): com.mikepenz.markdown.parser/MarkdownNode.Document // com.mikepenz.markdown.parser/MarkdownNode.Document.copy|copy(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Block>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Document.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Document.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Document.toString|toString(){}[0]
+    }
+
+    final class Emphasis : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.Emphasis|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline>) // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> = ...): com.mikepenz.markdown.parser/MarkdownNode.Emphasis // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.copy|copy(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Emphasis.toString|toString(){}[0]
+    }
+
+    final class FencedCode : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.FencedCode|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin/String?, kotlin/String) // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.String?;kotlin.String){}[0]
+
+        final val code // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.code|{}code[0]
+            final fun <get-code>(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.code.<get-code>|<get-code>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.end.<get-end>|<get-end>(){}[0]
+        final val info // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.info|{}info[0]
+            final fun <get-info>(): kotlin/String? // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.info.<get-info>|<get-info>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.component2|component2(){}[0]
+        final fun component3(): kotlin/String? // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.component3|component3(){}[0]
+        final fun component4(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.component4|component4(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/String? = ..., kotlin/String = ...): com.mikepenz.markdown.parser/MarkdownNode.FencedCode // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.copy|copy(kotlin.Int;kotlin.Int;kotlin.String?;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.FencedCode.toString|toString(){}[0]
+    }
+
+    final class HardBreak : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.HardBreak|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int) // com.mikepenz.markdown.parser/MarkdownNode.HardBreak.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.HardBreak.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HardBreak.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.HardBreak.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HardBreak.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HardBreak.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HardBreak.component2|component2(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ...): com.mikepenz.markdown.parser/MarkdownNode.HardBreak // com.mikepenz.markdown.parser/MarkdownNode.HardBreak.copy|copy(kotlin.Int;kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.HardBreak.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HardBreak.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.HardBreak.toString|toString(){}[0]
+    }
+
+    final class Heading : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.Heading|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline>, kotlin/Boolean = ...) // com.mikepenz.markdown.parser/MarkdownNode.Heading.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>;kotlin.Boolean){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.Heading.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Heading.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Heading.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Heading.end.<get-end>|<get-end>(){}[0]
+        final val level // com.mikepenz.markdown.parser/MarkdownNode.Heading.level|{}level[0]
+            final fun <get-level>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Heading.level.<get-level>|<get-level>(){}[0]
+        final val setext // com.mikepenz.markdown.parser/MarkdownNode.Heading.setext|{}setext[0]
+            final fun <get-setext>(): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Heading.setext.<get-setext>|<get-setext>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Heading.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Heading.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Heading.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Heading.component2|component2(){}[0]
+        final fun component3(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Heading.component3|component3(){}[0]
+        final fun component4(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Heading.component4|component4(){}[0]
+        final fun component5(): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Heading.component5|component5(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> = ..., kotlin/Boolean = ...): com.mikepenz.markdown.parser/MarkdownNode.Heading // com.mikepenz.markdown.parser/MarkdownNode.Heading.copy|copy(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Heading.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Heading.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Heading.toString|toString(){}[0]
+    }
+
+    final class Highlight : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.Highlight|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline>) // com.mikepenz.markdown.parser/MarkdownNode.Highlight.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.Highlight.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Highlight.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Highlight.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Highlight.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Highlight.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Highlight.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Highlight.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Highlight.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Highlight.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> = ...): com.mikepenz.markdown.parser/MarkdownNode.Highlight // com.mikepenz.markdown.parser/MarkdownNode.Highlight.copy|copy(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Highlight.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Highlight.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Highlight.toString|toString(){}[0]
+    }
+
+    final class HorizontalRule : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int) // com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule.component2|component2(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ...): com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule // com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule.copy|copy(kotlin.Int;kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.HorizontalRule.toString|toString(){}[0]
+    }
+
+    final class HtmlBlock : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin/String) // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.String){}[0]
+
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.end.<get-end>|<get-end>(){}[0]
+        final val html // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.html|{}html[0]
+            final fun <get-html>(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.html.<get-html>|<get-html>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.component2|component2(){}[0]
+        final fun component3(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ...): com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.copy|copy(kotlin.Int;kotlin.Int;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.HtmlBlock.toString|toString(){}[0]
+    }
+
+    final class HtmlInline : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin/String) // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.String){}[0]
+
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.end.<get-end>|<get-end>(){}[0]
+        final val html // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.html|{}html[0]
+            final fun <get-html>(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.html.<get-html>|<get-html>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.component2|component2(){}[0]
+        final fun component3(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ...): com.mikepenz.markdown.parser/MarkdownNode.HtmlInline // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.copy|copy(kotlin.Int;kotlin.Int;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.HtmlInline.toString|toString(){}[0]
+    }
+
+    final class Image : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.Image|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, com.mikepenz.markdown.parser/LinkTarget, kotlin/String?) // com.mikepenz.markdown.parser/MarkdownNode.Image.<init>|<init>(kotlin.Int;kotlin.Int;com.mikepenz.markdown.parser.LinkTarget;kotlin.String?){}[0]
+
+        final val alt // com.mikepenz.markdown.parser/MarkdownNode.Image.alt|{}alt[0]
+            final fun <get-alt>(): kotlin/String? // com.mikepenz.markdown.parser/MarkdownNode.Image.alt.<get-alt>|<get-alt>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Image.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Image.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Image.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Image.start.<get-start>|<get-start>(){}[0]
+        final val target // com.mikepenz.markdown.parser/MarkdownNode.Image.target|{}target[0]
+            final fun <get-target>(): com.mikepenz.markdown.parser/LinkTarget // com.mikepenz.markdown.parser/MarkdownNode.Image.target.<get-target>|<get-target>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Image.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Image.component2|component2(){}[0]
+        final fun component3(): com.mikepenz.markdown.parser/LinkTarget // com.mikepenz.markdown.parser/MarkdownNode.Image.component3|component3(){}[0]
+        final fun component4(): kotlin/String? // com.mikepenz.markdown.parser/MarkdownNode.Image.component4|component4(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., com.mikepenz.markdown.parser/LinkTarget = ..., kotlin/String? = ...): com.mikepenz.markdown.parser/MarkdownNode.Image // com.mikepenz.markdown.parser/MarkdownNode.Image.copy|copy(kotlin.Int;kotlin.Int;com.mikepenz.markdown.parser.LinkTarget;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Image.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Image.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Image.toString|toString(){}[0]
+    }
+
+    final class IndentedCode : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin/String) // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.String){}[0]
+
+        final val code // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.code|{}code[0]
+            final fun <get-code>(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.code.<get-code>|<get-code>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.component2|component2(){}[0]
+        final fun component3(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ...): com.mikepenz.markdown.parser/MarkdownNode.IndentedCode // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.copy|copy(kotlin.Int;kotlin.Int;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.IndentedCode.toString|toString(){}[0]
+    }
+
+    final class Link : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.Link|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, com.mikepenz.markdown.parser/LinkTarget, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline>) // com.mikepenz.markdown.parser/MarkdownNode.Link.<init>|<init>(kotlin.Int;kotlin.Int;com.mikepenz.markdown.parser.LinkTarget;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.Link.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Link.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Link.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Link.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Link.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Link.start.<get-start>|<get-start>(){}[0]
+        final val target // com.mikepenz.markdown.parser/MarkdownNode.Link.target|{}target[0]
+            final fun <get-target>(): com.mikepenz.markdown.parser/LinkTarget // com.mikepenz.markdown.parser/MarkdownNode.Link.target.<get-target>|<get-target>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Link.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Link.component2|component2(){}[0]
+        final fun component3(): com.mikepenz.markdown.parser/LinkTarget // com.mikepenz.markdown.parser/MarkdownNode.Link.component3|component3(){}[0]
+        final fun component4(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Link.component4|component4(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., com.mikepenz.markdown.parser/LinkTarget = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> = ...): com.mikepenz.markdown.parser/MarkdownNode.Link // com.mikepenz.markdown.parser/MarkdownNode.Link.copy|copy(kotlin.Int;kotlin.Int;com.mikepenz.markdown.parser.LinkTarget;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Link.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Link.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Link.toString|toString(){}[0]
+    }
+
+    final class LinkDefinition : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin/String, kotlin/String) // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.String;kotlin.String){}[0]
+
+        final val destination // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.destination|{}destination[0]
+            final fun <get-destination>(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.destination.<get-destination>|<get-destination>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.end.<get-end>|<get-end>(){}[0]
+        final val label // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.label|{}label[0]
+            final fun <get-label>(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.label.<get-label>|<get-label>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.component2|component2(){}[0]
+        final fun component3(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.component3|component3(){}[0]
+        final fun component4(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.component4|component4(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ..., kotlin/String = ...): com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.copy|copy(kotlin.Int;kotlin.Int;kotlin.String;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.LinkDefinition.toString|toString(){}[0]
+    }
+
+    final class ListItem : com.mikepenz.markdown.parser/MarkdownNode { // com.mikepenz.markdown.parser/MarkdownNode.ListItem|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin/String, kotlin/Boolean?, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block>) // com.mikepenz.markdown.parser/MarkdownNode.ListItem.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.String;kotlin.Boolean?;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Block>){}[0]
+
+        final val checked // com.mikepenz.markdown.parser/MarkdownNode.ListItem.checked|{}checked[0]
+            final fun <get-checked>(): kotlin/Boolean? // com.mikepenz.markdown.parser/MarkdownNode.ListItem.checked.<get-checked>|<get-checked>(){}[0]
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.ListItem.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> // com.mikepenz.markdown.parser/MarkdownNode.ListItem.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.ListItem.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.ListItem.end.<get-end>|<get-end>(){}[0]
+        final val marker // com.mikepenz.markdown.parser/MarkdownNode.ListItem.marker|{}marker[0]
+            final fun <get-marker>(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.ListItem.marker.<get-marker>|<get-marker>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.ListItem.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.ListItem.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.ListItem.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.ListItem.component2|component2(){}[0]
+        final fun component3(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.ListItem.component3|component3(){}[0]
+        final fun component4(): kotlin/Boolean? // com.mikepenz.markdown.parser/MarkdownNode.ListItem.component4|component4(){}[0]
+        final fun component5(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> // com.mikepenz.markdown.parser/MarkdownNode.ListItem.component5|component5(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ..., kotlin/Boolean? = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Block> = ...): com.mikepenz.markdown.parser/MarkdownNode.ListItem // com.mikepenz.markdown.parser/MarkdownNode.ListItem.copy|copy(kotlin.Int;kotlin.Int;kotlin.String;kotlin.Boolean?;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Block>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.ListItem.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.ListItem.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.ListItem.toString|toString(){}[0]
+    }
+
+    final class Math : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.Math|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin/String, kotlin/Boolean) // com.mikepenz.markdown.parser/MarkdownNode.Math.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.String;kotlin.Boolean){}[0]
+
+        final val display // com.mikepenz.markdown.parser/MarkdownNode.Math.display|{}display[0]
+            final fun <get-display>(): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Math.display.<get-display>|<get-display>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Math.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Math.end.<get-end>|<get-end>(){}[0]
+        final val formula // com.mikepenz.markdown.parser/MarkdownNode.Math.formula|{}formula[0]
+            final fun <get-formula>(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Math.formula.<get-formula>|<get-formula>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Math.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Math.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Math.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Math.component2|component2(){}[0]
+        final fun component3(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Math.component3|component3(){}[0]
+        final fun component4(): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Math.component4|component4(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ..., kotlin/Boolean = ...): com.mikepenz.markdown.parser/MarkdownNode.Math // com.mikepenz.markdown.parser/MarkdownNode.Math.copy|copy(kotlin.Int;kotlin.Int;kotlin.String;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Math.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Math.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Math.toString|toString(){}[0]
+    }
+
+    final class OrderedList : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.OrderedList|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.ListItem>) // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.ListItem>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.ListItem> // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.end.<get-end>|<get-end>(){}[0]
+        final val firstNumber // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.firstNumber|{}firstNumber[0]
+            final fun <get-firstNumber>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.firstNumber.<get-firstNumber>|<get-firstNumber>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.component2|component2(){}[0]
+        final fun component3(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.component3|component3(){}[0]
+        final fun component4(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.ListItem> // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.component4|component4(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.ListItem> = ...): com.mikepenz.markdown.parser/MarkdownNode.OrderedList // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.copy|copy(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.ListItem>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.OrderedList.toString|toString(){}[0]
+    }
+
+    final class Paragraph : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.Paragraph|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline>) // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> = ...): com.mikepenz.markdown.parser/MarkdownNode.Paragraph // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.copy|copy(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Paragraph.toString|toString(){}[0]
+    }
+
+    final class SoftBreak : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.SoftBreak|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int) // com.mikepenz.markdown.parser/MarkdownNode.SoftBreak.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.SoftBreak.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.SoftBreak.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.SoftBreak.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.SoftBreak.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.SoftBreak.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.SoftBreak.component2|component2(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ...): com.mikepenz.markdown.parser/MarkdownNode.SoftBreak // com.mikepenz.markdown.parser/MarkdownNode.SoftBreak.copy|copy(kotlin.Int;kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.SoftBreak.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.SoftBreak.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.SoftBreak.toString|toString(){}[0]
+    }
+
+    final class Strikethrough : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline>) // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> = ...): com.mikepenz.markdown.parser/MarkdownNode.Strikethrough // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.copy|copy(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Strikethrough.toString|toString(){}[0]
+    }
+
+    final class Strong : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.Strong|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline>) // com.mikepenz.markdown.parser/MarkdownNode.Strong.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.Strong.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Strong.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Strong.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Strong.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Strong.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Strong.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Strong.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Strong.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.Strong.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> = ...): com.mikepenz.markdown.parser/MarkdownNode.Strong // com.mikepenz.markdown.parser/MarkdownNode.Strong.copy|copy(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Strong.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Strong.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Strong.toString|toString(){}[0]
+    }
+
+    final class Table : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.Table|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, com.mikepenz.markdown.parser/MarkdownNode.TableRow, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.TableRow>) // com.mikepenz.markdown.parser/MarkdownNode.Table.<init>|<init>(kotlin.Int;kotlin.Int;com.mikepenz.markdown.parser.MarkdownNode.TableRow;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.TableRow>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.Table.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.TableRow> // com.mikepenz.markdown.parser/MarkdownNode.Table.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Table.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Table.end.<get-end>|<get-end>(){}[0]
+        final val header // com.mikepenz.markdown.parser/MarkdownNode.Table.header|{}header[0]
+            final fun <get-header>(): com.mikepenz.markdown.parser/MarkdownNode.TableRow // com.mikepenz.markdown.parser/MarkdownNode.Table.header.<get-header>|<get-header>(){}[0]
+        final val rows // com.mikepenz.markdown.parser/MarkdownNode.Table.rows|{}rows[0]
+            final fun <get-rows>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.TableRow> // com.mikepenz.markdown.parser/MarkdownNode.Table.rows.<get-rows>|<get-rows>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Table.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Table.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Table.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Table.component2|component2(){}[0]
+        final fun component3(): com.mikepenz.markdown.parser/MarkdownNode.TableRow // com.mikepenz.markdown.parser/MarkdownNode.Table.component3|component3(){}[0]
+        final fun component4(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.TableRow> // com.mikepenz.markdown.parser/MarkdownNode.Table.component4|component4(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., com.mikepenz.markdown.parser/MarkdownNode.TableRow = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.TableRow> = ...): com.mikepenz.markdown.parser/MarkdownNode.Table // com.mikepenz.markdown.parser/MarkdownNode.Table.copy|copy(kotlin.Int;kotlin.Int;com.mikepenz.markdown.parser.MarkdownNode.TableRow;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.TableRow>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Table.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Table.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Table.toString|toString(){}[0]
+    }
+
+    final class TableCell : com.mikepenz.markdown.parser/MarkdownNode { // com.mikepenz.markdown.parser/MarkdownNode.TableCell|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline>) // com.mikepenz.markdown.parser/MarkdownNode.TableCell.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.TableCell.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.TableCell.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.TableCell.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.TableCell.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.TableCell.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.TableCell.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.TableCell.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.TableCell.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/MarkdownNode.TableCell.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> = ...): com.mikepenz.markdown.parser/MarkdownNode.TableCell // com.mikepenz.markdown.parser/MarkdownNode.TableCell.copy|copy(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.TableCell.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.TableCell.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.TableCell.toString|toString(){}[0]
+    }
+
+    final class TableRow : com.mikepenz.markdown.parser/MarkdownNode { // com.mikepenz.markdown.parser/MarkdownNode.TableRow|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.TableCell>) // com.mikepenz.markdown.parser/MarkdownNode.TableRow.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.TableCell>){}[0]
+
+        final val children // com.mikepenz.markdown.parser/MarkdownNode.TableRow.children|{}children[0]
+            final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.TableCell> // com.mikepenz.markdown.parser/MarkdownNode.TableRow.children.<get-children>|<get-children>(){}[0]
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.TableRow.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.TableRow.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.TableRow.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.TableRow.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.TableRow.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.TableRow.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.TableCell> // com.mikepenz.markdown.parser/MarkdownNode.TableRow.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.TableCell> = ...): com.mikepenz.markdown.parser/MarkdownNode.TableRow // com.mikepenz.markdown.parser/MarkdownNode.TableRow.copy|copy(kotlin.Int;kotlin.Int;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.TableCell>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.TableRow.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.TableRow.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.TableRow.toString|toString(){}[0]
+    }
+
+    final class Text : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.Text|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin/String) // com.mikepenz.markdown.parser/MarkdownNode.Text.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.String){}[0]
+
+        final val end // com.mikepenz.markdown.parser/MarkdownNode.Text.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Text.end.<get-end>|<get-end>(){}[0]
+        final val start // com.mikepenz.markdown.parser/MarkdownNode.Text.start|{}start[0]
+            final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Text.start.<get-start>|<get-start>(){}[0]
+        final val text // com.mikepenz.markdown.parser/MarkdownNode.Text.text|{}text[0]
+            final fun <get-text>(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Text.text.<get-text>|<get-text>(){}[0]
+
+        final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Text.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Text.component2|component2(){}[0]
+        final fun component3(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Text.component3|component3(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ...): com.mikepenz.markdown.parser/MarkdownNode.Text // com.mikepenz.markdown.parser/MarkdownNode.Text.copy|copy(kotlin.Int;kotlin.Int;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/MarkdownNode.Text.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/MarkdownNode.Text.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mikepenz.markdown.parser/MarkdownNode.Text.toString|toString(){}[0]
     }
 }
 
@@ -834,6 +1465,57 @@ final class com.mikepenz.markdown.model/ReferenceLinkHandlerImpl : com.mikepenz.
     final fun store(kotlin/String, kotlin/String?) // com.mikepenz.markdown.model/ReferenceLinkHandlerImpl.store|store(kotlin.String;kotlin.String?){}[0]
 }
 
+final class com.mikepenz.markdown.parser/JetBrainsBlock : com.mikepenz.markdown.parser/MarkdownNode.CustomBlock { // com.mikepenz.markdown.parser/JetBrainsBlock|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int, org.intellij.markdown/IElementType, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode>) // com.mikepenz.markdown.parser/JetBrainsBlock.<init>|<init>(kotlin.Int;kotlin.Int;org.intellij.markdown.IElementType;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode>){}[0]
+
+    final val children // com.mikepenz.markdown.parser/JetBrainsBlock.children|{}children[0]
+        final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode> // com.mikepenz.markdown.parser/JetBrainsBlock.children.<get-children>|<get-children>(){}[0]
+    final val end // com.mikepenz.markdown.parser/JetBrainsBlock.end|{}end[0]
+        final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/JetBrainsBlock.end.<get-end>|<get-end>(){}[0]
+    final val start // com.mikepenz.markdown.parser/JetBrainsBlock.start|{}start[0]
+        final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/JetBrainsBlock.start.<get-start>|<get-start>(){}[0]
+    final val type // com.mikepenz.markdown.parser/JetBrainsBlock.type|{}type[0]
+        final fun <get-type>(): org.intellij.markdown/IElementType // com.mikepenz.markdown.parser/JetBrainsBlock.type.<get-type>|<get-type>(){}[0]
+
+    final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/JetBrainsBlock.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/JetBrainsBlock.component2|component2(){}[0]
+    final fun component3(): org.intellij.markdown/IElementType // com.mikepenz.markdown.parser/JetBrainsBlock.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode> // com.mikepenz.markdown.parser/JetBrainsBlock.component4|component4(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ..., org.intellij.markdown/IElementType = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode> = ...): com.mikepenz.markdown.parser/JetBrainsBlock // com.mikepenz.markdown.parser/JetBrainsBlock.copy|copy(kotlin.Int;kotlin.Int;org.intellij.markdown.IElementType;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/JetBrainsBlock.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/JetBrainsBlock.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.mikepenz.markdown.parser/JetBrainsBlock.toString|toString(){}[0]
+}
+
+final class com.mikepenz.markdown.parser/JetBrainsInline : com.mikepenz.markdown.parser/MarkdownNode.CustomInline { // com.mikepenz.markdown.parser/JetBrainsInline|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int, org.intellij.markdown/IElementType, kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline>) // com.mikepenz.markdown.parser/JetBrainsInline.<init>|<init>(kotlin.Int;kotlin.Int;org.intellij.markdown.IElementType;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+
+    final val children // com.mikepenz.markdown.parser/JetBrainsInline.children|{}children[0]
+        final fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/JetBrainsInline.children.<get-children>|<get-children>(){}[0]
+    final val end // com.mikepenz.markdown.parser/JetBrainsInline.end|{}end[0]
+        final fun <get-end>(): kotlin/Int // com.mikepenz.markdown.parser/JetBrainsInline.end.<get-end>|<get-end>(){}[0]
+    final val start // com.mikepenz.markdown.parser/JetBrainsInline.start|{}start[0]
+        final fun <get-start>(): kotlin/Int // com.mikepenz.markdown.parser/JetBrainsInline.start.<get-start>|<get-start>(){}[0]
+    final val type // com.mikepenz.markdown.parser/JetBrainsInline.type|{}type[0]
+        final fun <get-type>(): org.intellij.markdown/IElementType // com.mikepenz.markdown.parser/JetBrainsInline.type.<get-type>|<get-type>(){}[0]
+
+    final fun component1(): kotlin/Int // com.mikepenz.markdown.parser/JetBrainsInline.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // com.mikepenz.markdown.parser/JetBrainsInline.component2|component2(){}[0]
+    final fun component3(): org.intellij.markdown/IElementType // com.mikepenz.markdown.parser/JetBrainsInline.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> // com.mikepenz.markdown.parser/JetBrainsInline.component4|component4(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ..., org.intellij.markdown/IElementType = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> = ...): com.mikepenz.markdown.parser/JetBrainsInline // com.mikepenz.markdown.parser/JetBrainsInline.copy|copy(kotlin.Int;kotlin.Int;org.intellij.markdown.IElementType;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/JetBrainsInline.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/JetBrainsInline.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.mikepenz.markdown.parser/JetBrainsInline.toString|toString(){}[0]
+}
+
+final class com.mikepenz.markdown.parser/JetBrainsMarkdownEngine : com.mikepenz.markdown.parser/MarkdownEngine { // com.mikepenz.markdown.parser/JetBrainsMarkdownEngine|null[0]
+    constructor <init>(org.intellij.markdown.flavours/MarkdownFlavourDescriptor = ..., org.intellij.markdown.parser/MarkdownParser = ...) // com.mikepenz.markdown.parser/JetBrainsMarkdownEngine.<init>|<init>(org.intellij.markdown.flavours.MarkdownFlavourDescriptor;org.intellij.markdown.parser.MarkdownParser){}[0]
+
+    final fun openStream(): com.mikepenz.markdown.parser/MarkdownStream // com.mikepenz.markdown.parser/JetBrainsMarkdownEngine.openStream|openStream(){}[0]
+    final fun parse(kotlin/String): com.mikepenz.markdown.parser/MarkdownNode.Document // com.mikepenz.markdown.parser/JetBrainsMarkdownEngine.parse|parse(kotlin.String){}[0]
+}
+
 final object com.mikepenz.markdown.compose.components/CurrentComponentsBridge { // com.mikepenz.markdown.compose.components/CurrentComponentsBridge|null[0]
     final val alert // com.mikepenz.markdown.compose.components/CurrentComponentsBridge.alert|{}alert[0]
         final fun <get-alert>(): kotlin/Function3<com.mikepenz.markdown.compose.components/MarkdownComponentModel, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> // com.mikepenz.markdown.compose.components/CurrentComponentsBridge.alert.<get-alert>|<get-alert>(){}[0]
@@ -986,6 +1668,40 @@ final val com.mikepenz.markdown.model/com_mikepenz_markdown_model_State_Error$st
 final val com.mikepenz.markdown.model/com_mikepenz_markdown_model_State_Loading$stableprop // com.mikepenz.markdown.model/com_mikepenz_markdown_model_State_Loading$stableprop|#static{}com_mikepenz_markdown_model_State_Loading$stableprop[0]
 final val com.mikepenz.markdown.model/com_mikepenz_markdown_model_State_Success$stableprop // com.mikepenz.markdown.model/com_mikepenz_markdown_model_State_Success$stableprop|#static{}com_mikepenz_markdown_model_State_Success$stableprop[0]
 final val com.mikepenz.markdown.model/com_mikepenz_markdown_model_StreamingMarkdownState_Snapshot$stableprop // com.mikepenz.markdown.model/com_mikepenz_markdown_model_StreamingMarkdownState_Snapshot$stableprop|#static{}com_mikepenz_markdown_model_StreamingMarkdownState_Snapshot$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_JetBrainsBlock$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_JetBrainsBlock$stableprop|#static{}com_mikepenz_markdown_parser_JetBrainsBlock$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_JetBrainsInline$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_JetBrainsInline$stableprop|#static{}com_mikepenz_markdown_parser_JetBrainsInline$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_JetBrainsMarkdownEngine$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_JetBrainsMarkdownEngine$stableprop|#static{}com_mikepenz_markdown_parser_JetBrainsMarkdownEngine$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_LinkTarget_Reference$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_LinkTarget_Reference$stableprop|#static{}com_mikepenz_markdown_parser_LinkTarget_Reference$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_LinkTarget_Url$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_LinkTarget_Url$stableprop|#static{}com_mikepenz_markdown_parser_LinkTarget_Url$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Alert$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Alert$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Alert$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_BlockQuote$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_BlockQuote$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_BlockQuote$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_BulletList$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_BulletList$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_BulletList$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_CodeSpan$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_CodeSpan$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_CodeSpan$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Document$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Document$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Document$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Emphasis$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Emphasis$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Emphasis$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_FencedCode$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_FencedCode$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_FencedCode$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HardBreak$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HardBreak$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_HardBreak$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Heading$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Heading$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Heading$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Highlight$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Highlight$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Highlight$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HorizontalRule$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HorizontalRule$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_HorizontalRule$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HtmlBlock$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HtmlBlock$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_HtmlBlock$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HtmlInline$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HtmlInline$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_HtmlInline$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Image$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Image$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Image$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_IndentedCode$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_IndentedCode$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_IndentedCode$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Link$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Link$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Link$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_LinkDefinition$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_LinkDefinition$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_LinkDefinition$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_ListItem$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_ListItem$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_ListItem$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Math$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Math$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Math$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_OrderedList$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_OrderedList$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_OrderedList$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Paragraph$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Paragraph$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Paragraph$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_SoftBreak$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_SoftBreak$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_SoftBreak$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Strikethrough$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Strikethrough$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Strikethrough$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Strong$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Strong$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Strong$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Table$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Table$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Table$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_TableCell$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_TableCell$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_TableCell$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_TableRow$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_TableRow$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_TableRow$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Text$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Text$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownNode_Text$stableprop[0]
+final val com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownStream_Snapshot$stableprop // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownStream_Snapshot$stableprop|#static{}com_mikepenz_markdown_parser_MarkdownStream_Snapshot$stableprop[0]
 final val com.mikepenz.markdown.utils/codeSpanStyle // com.mikepenz.markdown.utils/codeSpanStyle|@com.mikepenz.markdown.model.MarkdownTypography{}codeSpanStyle[0]
     final fun (com.mikepenz.markdown.model/MarkdownTypography).<get-codeSpanStyle>(androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui.text/SpanStyle // com.mikepenz.markdown.utils/codeSpanStyle.<get-codeSpanStyle>|<get-codeSpanStyle>@com.mikepenz.markdown.model.MarkdownTypography(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final val com.mikepenz.markdown.utils/com_mikepenz_markdown_utils_EntityConverter$stableprop // com.mikepenz.markdown.utils/com_mikepenz_markdown_utils_EntityConverter$stableprop|#static{}com_mikepenz_markdown_utils_EntityConverter$stableprop[0]
@@ -1021,7 +1737,9 @@ final fun com.mikepenz.markdown.compose.elements/MarkdownBlockQuote(kotlin/Strin
 final fun com.mikepenz.markdown.compose.elements/MarkdownBulletList(kotlin/String, org.intellij.markdown.ast/ASTNode, androidx.compose.ui.text/TextStyle?, kotlin/Int, kotlin/Function1<androidx.compose.foundation.layout/RowScope, androidx.compose.ui/Modifier>?, kotlin/Function1<androidx.compose.foundation.layout/RowScope, androidx.compose.ui/Modifier>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.mikepenz.markdown.compose.elements/MarkdownBulletList|MarkdownBulletList(kotlin.String;org.intellij.markdown.ast.ASTNode;androidx.compose.ui.text.TextStyle?;kotlin.Int;kotlin.Function1<androidx.compose.foundation.layout.RowScope,androidx.compose.ui.Modifier>?;kotlin.Function1<androidx.compose.foundation.layout.RowScope,androidx.compose.ui.Modifier>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun com.mikepenz.markdown.compose.elements/MarkdownCheckBox(kotlin/String, org.intellij.markdown.ast/ASTNode, androidx.compose.ui.text/TextStyle, kotlin/Function4<kotlin/Boolean, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.mikepenz.markdown.compose.elements/MarkdownCheckBox|MarkdownCheckBox(kotlin.String;org.intellij.markdown.ast.ASTNode;androidx.compose.ui.text.TextStyle;kotlin.Function4<kotlin.Boolean,androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun com.mikepenz.markdown.compose.elements/MarkdownCodeBackground(androidx.compose.ui.graphics/Color, androidx.compose.ui/Modifier?, androidx.compose.ui.graphics/Shape?, androidx.compose.foundation/BorderStroke?, androidx.compose.ui.unit/Dp, kotlin/Boolean, kotlin/String?, kotlin/String?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.mikepenz.markdown.compose.elements/MarkdownCodeBackground|MarkdownCodeBackground(androidx.compose.ui.graphics.Color;androidx.compose.ui.Modifier?;androidx.compose.ui.graphics.Shape?;androidx.compose.foundation.BorderStroke?;androidx.compose.ui.unit.Dp;kotlin.Boolean;kotlin.String?;kotlin.String?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun com.mikepenz.markdown.compose.elements/MarkdownCodeBlock(com.mikepenz.markdown.parser/MarkdownNode.IndentedCode, androidx.compose.ui.text/TextStyle?, kotlin/Function5<kotlin/String, kotlin/String?, androidx.compose.ui.text/TextStyle, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.mikepenz.markdown.compose.elements/MarkdownCodeBlock|MarkdownCodeBlock(com.mikepenz.markdown.parser.MarkdownNode.IndentedCode;androidx.compose.ui.text.TextStyle?;kotlin.Function5<kotlin.String,kotlin.String?,androidx.compose.ui.text.TextStyle,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun com.mikepenz.markdown.compose.elements/MarkdownCodeBlock(kotlin/String, org.intellij.markdown.ast/ASTNode, androidx.compose.ui.text/TextStyle?, kotlin/Function5<kotlin/String, kotlin/String?, androidx.compose.ui.text/TextStyle, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.mikepenz.markdown.compose.elements/MarkdownCodeBlock|MarkdownCodeBlock(kotlin.String;org.intellij.markdown.ast.ASTNode;androidx.compose.ui.text.TextStyle?;kotlin.Function5<kotlin.String,kotlin.String?,androidx.compose.ui.text.TextStyle,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun com.mikepenz.markdown.compose.elements/MarkdownCodeFence(com.mikepenz.markdown.parser/MarkdownNode.FencedCode, androidx.compose.ui.text/TextStyle?, kotlin/Function5<kotlin/String, kotlin/String?, androidx.compose.ui.text/TextStyle, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.mikepenz.markdown.compose.elements/MarkdownCodeFence|MarkdownCodeFence(com.mikepenz.markdown.parser.MarkdownNode.FencedCode;androidx.compose.ui.text.TextStyle?;kotlin.Function5<kotlin.String,kotlin.String?,androidx.compose.ui.text.TextStyle,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun com.mikepenz.markdown.compose.elements/MarkdownCodeFence(kotlin/String, org.intellij.markdown.ast/ASTNode, androidx.compose.ui.text/TextStyle?, kotlin/Function5<kotlin/String, kotlin/String?, androidx.compose.ui.text/TextStyle, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.mikepenz.markdown.compose.elements/MarkdownCodeFence|MarkdownCodeFence(kotlin.String;org.intellij.markdown.ast.ASTNode;androidx.compose.ui.text.TextStyle?;kotlin.Function5<kotlin.String,kotlin.String?,androidx.compose.ui.text.TextStyle,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun com.mikepenz.markdown.compose.elements/MarkdownDivider(androidx.compose.ui/Modifier?, androidx.compose.ui.graphics/Color, androidx.compose.ui.unit/Dp, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.mikepenz.markdown.compose.elements/MarkdownDivider|MarkdownDivider(androidx.compose.ui.Modifier?;androidx.compose.ui.graphics.Color;androidx.compose.ui.unit.Dp;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun com.mikepenz.markdown.compose.elements/MarkdownHeader(kotlin/String, org.intellij.markdown.ast/ASTNode, androidx.compose.ui.text/TextStyle, org.intellij.markdown/IElementType?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.mikepenz.markdown.compose.elements/MarkdownHeader|MarkdownHeader(kotlin.String;org.intellij.markdown.ast.ASTNode;androidx.compose.ui.text.TextStyle;org.intellij.markdown.IElementType?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -1096,6 +1814,40 @@ final fun com.mikepenz.markdown.model/parseMarkdownFlow(kotlin/String, kotlin/Bo
 final fun com.mikepenz.markdown.model/rememberMarkdownState(kotlin/Array<out kotlin/Any?>..., kotlin/Boolean, kotlin/Boolean, org.intellij.markdown.flavours/MarkdownFlavourDescriptor?, org.intellij.markdown.parser/MarkdownParser?, com.mikepenz.markdown.model/ReferenceLinkHandler?, kotlin.coroutines/SuspendFunction0<kotlin/String>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): com.mikepenz.markdown.model/MarkdownState // com.mikepenz.markdown.model/rememberMarkdownState|rememberMarkdownState(kotlin.Array<out|kotlin.Any?>...;kotlin.Boolean;kotlin.Boolean;org.intellij.markdown.flavours.MarkdownFlavourDescriptor?;org.intellij.markdown.parser.MarkdownParser?;com.mikepenz.markdown.model.ReferenceLinkHandler?;kotlin.coroutines.SuspendFunction0<kotlin.String>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun com.mikepenz.markdown.model/rememberMarkdownState(kotlin/String, kotlin/Boolean, kotlin/Boolean, org.intellij.markdown.flavours/MarkdownFlavourDescriptor?, org.intellij.markdown.parser/MarkdownParser?, com.mikepenz.markdown.model/ReferenceLinkHandler?, kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): com.mikepenz.markdown.model/MarkdownState // com.mikepenz.markdown.model/rememberMarkdownState|rememberMarkdownState(kotlin.String;kotlin.Boolean;kotlin.Boolean;org.intellij.markdown.flavours.MarkdownFlavourDescriptor?;org.intellij.markdown.parser.MarkdownParser?;com.mikepenz.markdown.model.ReferenceLinkHandler?;kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun com.mikepenz.markdown.model/rememberStreamingMarkdownState(kotlin/Boolean, org.intellij.markdown.flavours/MarkdownFlavourDescriptor?, com.mikepenz.markdown.model/ReferenceLinkHandler?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): com.mikepenz.markdown.model/StreamingMarkdownState // com.mikepenz.markdown.model/rememberStreamingMarkdownState|rememberStreamingMarkdownState(kotlin.Boolean;org.intellij.markdown.flavours.MarkdownFlavourDescriptor?;com.mikepenz.markdown.model.ReferenceLinkHandler?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_JetBrainsBlock$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_JetBrainsBlock$stableprop_getter|com_mikepenz_markdown_parser_JetBrainsBlock$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_JetBrainsInline$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_JetBrainsInline$stableprop_getter|com_mikepenz_markdown_parser_JetBrainsInline$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_JetBrainsMarkdownEngine$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_JetBrainsMarkdownEngine$stableprop_getter|com_mikepenz_markdown_parser_JetBrainsMarkdownEngine$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_LinkTarget_Reference$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_LinkTarget_Reference$stableprop_getter|com_mikepenz_markdown_parser_LinkTarget_Reference$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_LinkTarget_Url$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_LinkTarget_Url$stableprop_getter|com_mikepenz_markdown_parser_LinkTarget_Url$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Alert$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Alert$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Alert$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_BlockQuote$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_BlockQuote$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_BlockQuote$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_BulletList$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_BulletList$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_BulletList$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_CodeSpan$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_CodeSpan$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_CodeSpan$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Document$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Document$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Document$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Emphasis$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Emphasis$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Emphasis$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_FencedCode$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_FencedCode$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_FencedCode$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HardBreak$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HardBreak$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_HardBreak$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Heading$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Heading$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Heading$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Highlight$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Highlight$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Highlight$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HorizontalRule$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HorizontalRule$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_HorizontalRule$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HtmlBlock$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HtmlBlock$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_HtmlBlock$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HtmlInline$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_HtmlInline$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_HtmlInline$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Image$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Image$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Image$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_IndentedCode$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_IndentedCode$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_IndentedCode$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Link$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Link$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Link$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_LinkDefinition$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_LinkDefinition$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_LinkDefinition$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_ListItem$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_ListItem$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_ListItem$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Math$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Math$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Math$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_OrderedList$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_OrderedList$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_OrderedList$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Paragraph$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Paragraph$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Paragraph$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_SoftBreak$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_SoftBreak$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_SoftBreak$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Strikethrough$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Strikethrough$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Strikethrough$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Strong$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Strong$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Strong$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Table$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Table$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Table$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_TableCell$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_TableCell$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_TableCell$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_TableRow$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_TableRow$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_TableRow$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Text$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownNode_Text$stableprop_getter|com_mikepenz_markdown_parser_MarkdownNode_Text$stableprop_getter(){}[0]
+final fun com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownStream_Snapshot$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.parser/com_mikepenz_markdown_parser_MarkdownStream_Snapshot$stableprop_getter|com_mikepenz_markdown_parser_MarkdownStream_Snapshot$stableprop_getter(){}[0]
 final fun com.mikepenz.markdown.utils/com_mikepenz_markdown_utils_EntityConverter$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.utils/com_mikepenz_markdown_utils_EntityConverter$stableprop_getter|com_mikepenz_markdown_utils_EntityConverter$stableprop_getter(){}[0]
 final fun com.mikepenz.markdown.utils/com_mikepenz_markdown_utils_MarkdownLogger$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.utils/com_mikepenz_markdown_utils_MarkdownLogger$stableprop_getter|com_mikepenz_markdown_utils_MarkdownLogger$stableprop_getter(){}[0]
 final inline fun com.mikepenz.markdown.utils/LogCompositions(crossinline kotlin/Function0<kotlin/String>, androidx.compose.runtime/Composer?, kotlin/Int) // com.mikepenz.markdown.utils/LogCompositions|LogCompositions(kotlin.Function0<kotlin.String>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]

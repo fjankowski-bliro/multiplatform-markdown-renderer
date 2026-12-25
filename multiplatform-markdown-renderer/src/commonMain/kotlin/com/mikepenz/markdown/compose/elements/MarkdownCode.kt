@@ -30,6 +30,8 @@ import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.LocalMarkdownPadding
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.elements.material.MarkdownBasicText
+import com.mikepenz.markdown.parser.JetBrainsNodeConverter
+import com.mikepenz.markdown.parser.MarkdownNode
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.findChildOfType
@@ -65,6 +67,18 @@ private fun MarkdownCode(
     }
 }
 
+/** `replaceIndent` removes a blank first and last line, the added ones keep it from removing those of the code. */
+private fun String.withoutIndent() = "\n$this\n".replaceIndent()
+
+@Composable
+fun MarkdownCodeFence(
+    node: MarkdownNode.FencedCode,
+    style: TextStyle = LocalMarkdownTypography.current.code,
+    block: @Composable (String, String?, TextStyle) -> Unit = { code, language, style -> MarkdownCode(code = code, language = language, style = style) },
+) {
+    block(node.code.withoutIndent(), node.info, style)
+}
+
 @Composable
 fun MarkdownCodeFence(
     content: String,
@@ -72,20 +86,19 @@ fun MarkdownCodeFence(
     style: TextStyle = LocalMarkdownTypography.current.code,
     block: @Composable (String, String?, TextStyle) -> Unit = { code, language, style -> MarkdownCode(code = code, language = language, style = style) },
 ) {
-    // CODE_FENCE_START, FENCE_LANG, EOL, {content // CODE_FENCE_CONTENT // x-times}, CODE_FENCE_END
-    // CODE_FENCE_START, EOL, {content // CODE_FENCE_CONTENT // x-times}, EOL
-    // CODE_FENCE_START, EOL, {content // CODE_FENCE_CONTENT // x-times}
-    // CODE_FENCE_START, FENCE_LANG, EOL, {content // CODE_FENCE_CONTENT // x-times}
+    // Without a line break after the opening fence there is no code yet, e.g. while streaming
+    if (node.findChildOfType(MarkdownTokenTypes.EOL) == null) return
+    val fence = JetBrainsNodeConverter(content).blocks(listOf(node)).firstOrNull() as? MarkdownNode.FencedCode ?: return
+    MarkdownCodeFence(fence, style, block)
+}
 
-    val language = node.findChildOfType(MarkdownTokenTypes.FENCE_LANG)?.getTextInNode(content)?.toString()
-    if (node.children.size >= 3) {
-        val start = node.children[2].startOffset
-        val minCodeFenceCount = if (language != null && node.children.size > 3) 3 else 2
-        val end = node.children[(node.children.size - 2).coerceAtLeast(minCodeFenceCount)].endOffset
-        block(content.subSequence(start, end).toString().replaceIndent(), language, style)
-    } else {
-        // invalid code block, skipping
-    }
+@Composable
+fun MarkdownCodeBlock(
+    node: MarkdownNode.IndentedCode,
+    style: TextStyle = LocalMarkdownTypography.current.code,
+    block: @Composable (String, String?, TextStyle) -> Unit = { code, language, style -> MarkdownCode(code = code, language = language, style = style) },
+) {
+    block(node.code.withoutIndent(), null, style)
 }
 
 @Composable
@@ -95,10 +108,14 @@ fun MarkdownCodeBlock(
     style: TextStyle = LocalMarkdownTypography.current.code,
     block: @Composable (String, String?, TextStyle) -> Unit = { code, language, style -> MarkdownCode(code = code, language = language, style = style) },
 ) {
-    val start = node.children[0].startOffset
-    val end = node.children[node.children.size - 1].endOffset
-    val language = node.findChildOfType(MarkdownTokenTypes.FENCE_LANG)?.getTextInNode(content)?.toString()
-    block(content.subSequence(start, end).toString().replaceIndent(), language, style)
+    val code = JetBrainsNodeConverter(content).blocks(listOf(node)).firstOrNull()
+    if (code is MarkdownNode.IndentedCode) {
+        MarkdownCodeBlock(code, style, block)
+    } else {
+        // Custom components also use this to show the source of other nodes
+        val language = node.findChildOfType(MarkdownTokenTypes.FENCE_LANG)?.getTextInNode(content)?.toString()
+        block(node.getTextInNode(content).toString().replaceIndent(), language, style)
+    }
 }
 
 @Composable

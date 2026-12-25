@@ -27,12 +27,22 @@ object EntityConverter {
                         !processEntities -> null
                         g[1] != null -> Entities.map[match.value]
                         g[2] != null -> g[2]!!.value.toInt()
-                        g[3] != null -> g[3]!!.value.toInt(16)
+                        g[3] != null -> g[3]!!.value.toIntOrNull(16) ?: 0
                         else -> null
                     }
-                    code?.toChar()?.toString() ?: "&${match.value.substring(1)}"
+                    code?.let(::codePointToString) ?: "&${match.value.substring(1)}"
                 }
             }
+        }
+    }
+
+    /** Characters above U+FFFF consist of two [Char]s, and invalid ones are replaced as CommonMark requires. */
+    private fun codePointToString(code: Int): String = when {
+        code <= 0 || code in 0xD800..0xDFFF || code > 0x10FFFF -> "\uFFFD"
+        code <= 0xFFFF -> code.toChar().toString()
+        else -> {
+            val offset = code - 0x10000
+            charArrayOf((0xD800 + (offset shr 10)).toChar(), (0xDC00 + (offset and 0x3FF)).toChar()).concatToString()
         }
     }
 }

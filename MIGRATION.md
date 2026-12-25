@@ -2,6 +2,11 @@
 
 #### Unreleased
 
+- **Bug Fix**: Code blocks inside quotes and lists no longer show the `>` markers or indentation of
+  the surrounding block, empty code blocks no longer show their closing fence, and code blocks
+  without a closing fence show their last line. While streaming, the line being written is
+  therefore visible, including a closing fence that is not complete yet.
+
 #### Version 0.47.0
 
 - **Dependency Upgrade**: Kotlin 2.4.10 → 2.5.0, Compose Multiplatform 1.12.0 → 1.13, and
