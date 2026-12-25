@@ -7,7 +7,7 @@ import kotlin.js.js
 /** All properties of the [node types](https://github.com/syntax-tree/mdast) that are used, `null` if a type doesn't have them. */
 internal external interface MdastNode : JsAny {
     val type: String
-    val position: MdastPosition
+    val position: MdastPosition?
     val children: JsArray<MdastNode>?
     val value: String?
     val depth: Int?

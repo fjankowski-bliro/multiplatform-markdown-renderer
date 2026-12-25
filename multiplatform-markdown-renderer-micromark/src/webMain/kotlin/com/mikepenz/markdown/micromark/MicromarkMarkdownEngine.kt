@@ -44,8 +44,8 @@ private class MdastConverter(private val source: String) {
     private fun block(node: MdastNode, end: Int): Block? {
         val start = node.startOffset
         return when (node.type) {
-            "paragraph" -> MarkdownNode.Paragraph(start, end, inlines(node))
-            "heading" -> MarkdownNode.Heading(start, end, node.depth ?: 1, inlines(node), setext = source[start] != '#')
+            "paragraph" -> MarkdownNode.Paragraph(start, end, inlines(node, start, end))
+            "heading" -> MarkdownNode.Heading(start, end, node.depth ?: 1, inlines(node, start, end), setext = source[start] != '#')
             "blockquote" -> quoteOrAlert(start, end, blocks(node, end))
             "list" -> {
                 val items = node.mapChildren(end, ::listItem)
@@ -96,30 +96,59 @@ private class MdastConverter(private val source: String) {
             // The position of a cell includes its pipes
             val start = if (source[cell.startOffset] == '|') cell.startOffset + 1 else cell.startOffset
             val hasPipe = cell.endOffset > start && source[cell.endOffset - 1] == '|' && source[cell.endOffset - 2] != '\\'
-            MarkdownNode.TableCell(start, if (hasPipe) cell.endOffset - 1 else cell.endOffset, inlines(cell))
+            val end = if (hasPipe) cell.endOffset - 1 else cell.endOffset
+            MarkdownNode.TableCell(start, end, inlines(cell, start, end))
         }
         val missing = List(columns - cells.size) { MarkdownNode.TableCell(node.endOffset, node.endOffset, emptyList()) }
         return MarkdownNode.TableRow(node.startOffset, node.endOffset, cells + missing)
     }
 
-    private fun inlines(parent: MdastNode): List<Inline> = parent.childList.flatMap { node ->
-        val start = node.startOffset
-        val end = node.endOffset
-        when (node.type) {
-            "text" -> text(start, end, node.value.orEmpty())
-            // Its position includes the line break
-            "break" -> listOf(MarkdownNode.HardBreak(start, end - 1))
-            "emphasis" -> listOf(MarkdownNode.Emphasis(start, end, inlines(node)))
-            "strong" -> listOf(MarkdownNode.Strong(start, end, inlines(node)))
-            "delete" -> listOf(MarkdownNode.Strikethrough(start, end, inlines(node)))
-            "inlineCode" -> listOf(MarkdownNode.CodeSpan(start, end, node.value.orEmpty()))
-            "html" -> listOf(MarkdownNode.HtmlInline(start, end, node.value.orEmpty()))
-            "link" -> listOf(MarkdownNode.Link(start, end, LinkTarget.Url(node.url.orEmpty()), inlines(node)))
-            "linkReference" -> listOf(MarkdownNode.Link(start, end, LinkTarget.Reference(node.label.orEmpty()), inlines(node)))
-            "image" -> listOf(MarkdownNode.Image(start, end, LinkTarget.Url(node.url.orEmpty()), node.alt?.ifBlank { null }))
-            "imageReference" -> listOf(MarkdownNode.Image(start, end, LinkTarget.Reference(node.label.orEmpty()), node.alt?.ifBlank { null }))
-            else -> emptyList()
+    private fun inlines(parent: MdastNode, parentStart: Int, parentEnd: Int): List<Inline> {
+        val nodes = parent.childList
+        return nodes.zip(ranges(nodes, parentStart, parentEnd)) { node, (start, end) -> inline(node, start, end) }.flatten()
+    }
+
+    /**
+     * The start and end of each of [nodes].
+     *
+     * The parser finds some links only after parsing, e.g. in `[see http://a.b]`. These and the texts around them have
+     * no position, so they are searched in the source.
+     */
+    private fun ranges(nodes: List<MdastNode>, parentStart: Int, parentEnd: Int): List<Pair<Int, Int>> {
+        var position = parentStart
+        val found = nodes.mapIndexed { index, node ->
+            val range = if (node.position != null) {
+                node.startOffset to node.endOffset
+            } else {
+                val limit = nodes.drop(index + 1).firstOrNull { it.position != null }?.startOffset ?: parentEnd
+                val text = node.value ?: node.childList.first().value.orEmpty()
+                val start = source.indexOf(text, position)
+                if (start == -1 || start + text.length > limit) null else start to start + text.length
+            }
+            range?.also { position = it.second }
         }
+        // The source is different if a text contains entities or escapes, so it gets everything up to the next node
+        position = parentStart
+        return found.mapIndexed { index, range ->
+            val result = range ?: (position to (found.drop(index + 1).firstNotNullOfOrNull { it }?.first ?: parentEnd))
+            result.also { position = it.second }
+        }
+    }
+
+    private fun inline(node: MdastNode, start: Int, end: Int): List<Inline> = when (node.type) {
+        "text" -> text(start, end, node.value.orEmpty())
+        // Its position includes the line break
+        "break" -> listOf(MarkdownNode.HardBreak(start, end - 1))
+        "emphasis" -> listOf(MarkdownNode.Emphasis(start, end, inlines(node, start, end)))
+        "strong" -> listOf(MarkdownNode.Strong(start, end, inlines(node, start, end)))
+        "delete" -> listOf(MarkdownNode.Strikethrough(start, end, inlines(node, start, end)))
+        "inlineCode" -> listOf(MarkdownNode.CodeSpan(start, end, node.value.orEmpty()))
+        "html" -> listOf(MarkdownNode.HtmlInline(start, end, node.value.orEmpty()))
+        "link" -> listOf(MarkdownNode.Link(start, end, LinkTarget.Url(node.url.orEmpty()), inlines(node, start, end)))
+        "linkReference" -> listOf(MarkdownNode.Link(start, end, LinkTarget.Reference(node.label.orEmpty()), inlines(node, start, end)))
+        "image" -> listOf(MarkdownNode.Image(start, end, LinkTarget.Url(node.url.orEmpty()), node.alt?.ifBlank { null }))
+        "imageReference" -> listOf(MarkdownNode.Image(start, end, LinkTarget.Reference(node.label.orEmpty()), node.alt?.ifBlank { null }))
+        else -> emptyList()
     }
 
     /** Splits [value] into its lines, as the parser has no nodes for the line breaks between them. */
@@ -149,10 +178,10 @@ private class MdastConverter(private val source: String) {
         get() = children?.let { array -> List(array.length) { array[it]!! } }.orEmpty()
 
     private val MdastNode.startOffset: Int
-        get() = position.start.offset
+        get() = position!!.start.offset
 
     private val MdastNode.endOffset: Int
-        get() = position.end.offset
+        get() = position!!.end.offset
 
     private companion object {
         val SPACES = Regex(" {2,}")

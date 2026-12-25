@@ -525,6 +525,11 @@ There are also optional modules with engines for other parsers:
 | `multiplatform-markdown-renderer-huarangmeng` | `HuarangmengMarkdownEngine`, uses [huarangmeng/Markdown](https://github.com/huarangmeng/Markdown) | All | Incremental, shows unfinished `**bold` as bold | `==x==`, `$x$`, links from a custom `ReferenceLinkHandler` |
 | `multiplatform-markdown-renderer-micromark` | `MicromarkMarkdownEngine`, uses [micromark](https://github.com/micromark/micromark) | JS and Wasm in the browser | Parses everything again | `==x==`, `$x$`, new links from a custom `ReferenceLinkHandler` |
 
+To stream long texts, use the default engine or `HuarangmengMarkdownEngine`. The time for each chunk grows with the length of the
+text for engines that parse everything again, most of all for `MicromarkMarkdownEngine`.
+
+The sample app has a menu to compare the engines.
+
 ```kotlin
 implementation("com.mikepenz:multiplatform-markdown-renderer-huarangmeng:${version}")
 ```

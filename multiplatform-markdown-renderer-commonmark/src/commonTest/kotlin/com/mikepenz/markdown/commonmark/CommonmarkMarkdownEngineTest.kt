@@ -19,6 +19,7 @@ class CommonmarkMarkdownEngineTest {
             "```kt\na\n\n  b\n```\n\n    c\n      d\n\n```\ne",
             "| a | b |\n|---|---|\n| `c` | *e* |\n| f |\n| `g\\|h` | i | j |",
             "[a *b*](u \"t\") ![i *j* k](u)\n<http://m.n> http://o.p <q@r.s>",
+            "[http://a.b](http://a.b) **http://c.d** (http://e.f/g_h_i(j)). http://k.l/?m=n&o",
             "<div>\na\n</div>",
         )
         documents.forEach { assertEquals(JetBrainsMarkdownEngine().parse(it), engine.parse(it)) }
@@ -41,6 +42,6 @@ class CommonmarkMarkdownEngineTest {
 
     @Test
     fun highlights() {
-        listOf("a ==b *c*== d", "=a= ===b=== == c ==").forEach { assertEquals(JetBrainsMarkdownEngine().parse(it), engine.parse(it)) }
+        listOf("a ==b *c*== d", "=a= ===b=== == c == ==d=e==").forEach { assertEquals(JetBrainsMarkdownEngine().parse(it), engine.parse(it)) }
     }
 }

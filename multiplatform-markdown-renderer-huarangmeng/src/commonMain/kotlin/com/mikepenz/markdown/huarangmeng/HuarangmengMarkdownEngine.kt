@@ -40,7 +40,8 @@ import com.mikepenz.markdown.parser.MarkdownNode.Block
 import com.mikepenz.markdown.parser.MarkdownNode.Inline
 import com.mikepenz.markdown.parser.MarkdownStream
 
-private val flavour = GFMFlavour.copy(enableGfmAutolinks = true)
+// Plain URLs are found by NodeConverter, as the parser would break `[http://a.b](http://a.b)` and `**http://a.b**`
+private val flavour = GFMFlavour
 
 /**
  * Parses GitHub Flavored Markdown with [huarangmeng/Markdown](https://github.com/huarangmeng/Markdown).
@@ -61,7 +62,7 @@ class HuarangmengMarkdownEngine : MarkdownEngine {
     override fun openStream(): MarkdownStream = object : MarkdownStream {
         private val parser = MarkdownParser(flavour).apply { beginStream() }
         private val source = Source()
-        private var converter = NodeConverter(source, emptyList())
+        private var converter = NodeConverter(source, emptyList(), isStream = true)
         private var nodes: List<Node> = emptyList()
         private var blocks: List<Block?> = emptyList()
 
@@ -71,7 +72,7 @@ class HuarangmengMarkdownEngine : MarkdownEngine {
             val nextNodes = document.children
             val definitions = document.linkDefinitions.values.toList()
             if (definitions.map { it.destination } != converter.definitions.map { it.destination }) {
-                converter = NodeConverter(source, definitions)
+                converter = NodeConverter(source, definitions, isStream = true)
                 nodes = emptyList()
             }
             // The parser keeps the nodes it didn't have to parse again, only the last one can still grow
@@ -120,11 +121,16 @@ private class Source(content: String = "") {
  * The parser only knows in which lines a block is. All other positions are found by going through the source along with the
  * nodes: [position] is what the next inline node starts at or after.
  */
-private class NodeConverter(private val source: Source, val definitions: List<LinkReferenceDefinition>) {
+private class NodeConverter(
+    private val source: Source,
+    val definitions: List<LinkReferenceDefinition>,
+    private val isStream: Boolean = false,
+) {
     private val definitionLines = definitions.associate { it.lineRange.startLine to it.lineRange.endLine }
     private val text = source.text
     private var position = 0
     private var inlineEnd = 0
+    private var inLink = false
 
     fun block(node: Node): Block? = block(node, quotes = 0, from = 0)
 
@@ -229,16 +235,21 @@ private class NodeConverter(private val source: Source, val definitions: List<Li
      */
     private fun admonition(node: Admonition, quotes: Int, start: Int, end: Int): Block {
         val firstLine = node.lineRange.startLine
-        val paragraph = (node.children.firstOrNull() as? Paragraph)?.takeIf { it.lineRange.startLine == firstLine + 1 }
-        val lines = firstLine until (paragraph?.lineRange?.endLine ?: (firstLine + 1))
         fun lineStart(line: Int) = skipSpaces(if (line == firstLine) start + 1 else skipQuotes(source.lineStart(line), quotes + 1))
 
         // The first line makes sure that the others continue a paragraph instead of starting a list for example
-        val markdown = "x\n" + lines.joinToString("") { text.substring(lineStart(it), source.lineStart(it + 1).coerceAtLeast(lineStart(it))) } +
-            "\n\n" + definitions.joinToString("\n") { "[${it.label}]: <${it.destination}>" }
-        val inlines = (MarkdownParser(flavour).parse(markdown).children.first() as Paragraph).children.drop(2)
+        fun parse(endLine: Int): List<Node>? {
+            val lines = (firstLine until endLine).joinToString("") { text.substring(lineStart(it), source.lineStart(it + 1).coerceAtLeast(lineStart(it))) }
+            val markdown = "x\n$lines\n\n" + definitions.joinToString("\n") { "[${it.label}]: <${it.destination}>" }
+            return (MarkdownParser(flavour).parse(markdown).children.first() as? Paragraph)?.children?.drop(2)
+        }
+
+        val paragraphEnd = (node.children.firstOrNull() as? Paragraph)?.lineRange?.takeIf { it.startLine == firstLine + 1 }?.endLine
+        // The lines together can also be a heading or a table, then only the first line is parsed again
+        val paragraph = paragraphEnd?.let(::parse)
         val contentStart = lineStart(firstLine)
-        val contentEnd = source.lineEnd(lines.last).coerceAtLeast(contentStart)
+        val contentEnd = source.lineEnd(if (paragraph == null) firstLine else paragraphEnd - 1).coerceAtLeast(contentStart)
+        val inlines = paragraph ?: parse(firstLine + 1).orEmpty()
         val first = MarkdownNode.Paragraph(contentStart, contentEnd, inlines(inlines, contentStart, contentEnd))
         val others = node.children.drop(if (paragraph == null) 0 else 1).mapNotNull { block(it, quotes + 1, skipSpace(start + 1)) }
         return quoteOrAlert(start, others.end(maxOf(end, contentEnd)), listOf(first) + others)
@@ -322,17 +333,11 @@ private class NodeConverter(private val source: Source, val definitions: List<Li
 
                 is InlineCode -> {
                     val start = find("`")
-                    val fence = text.substring(start, inlineEnd).takeWhile { it == '`' }
-                    position = start + fence.length
-                    val content = position
-                    // A longer sequence of backticks doesn't close this one
-                    var close = find(fence)
-                    while (text.getOrNull(close + fence.length) == '`' && close < inlineEnd) {
-                        while (text.getOrNull(close) == '`') close++
-                        position = close
-                        close = find(fence)
-                    }
-                    position = if (close > content || text.startsWith(fence, close)) (close + fence.length).coerceAtMost(inlineEnd) else inlineEnd
+                    val fence = backticks(start)
+                    // Only a sequence of backticks with the same length closes this one
+                    var close = start + fence
+                    while (close < inlineEnd && backticks(close) != fence) close += backticks(close) + 1
+                    position = (close + fence).coerceAtMost(inlineEnd)
                     // In tables, `\|` is the only way to write a pipe
                     add(MarkdownNode.CodeSpan(start, position, if (inTable) node.literal.replace("\\|", "|") else node.literal))
                 }
@@ -360,29 +365,57 @@ private class NodeConverter(private val source: Source, val definitions: List<Li
                     add(styled(node, marker, inTable, MarkdownNode::Strikethrough))
                 }
 
-                is Link -> if (isPlainUrl()) {
-                    val url = node.children.filterIsInstance<LeafNode>().joinToString("") { it.literal }
-                    val start = skip(url)
-                    add(MarkdownNode.Link(start, position, LinkTarget.Url(node.destination), listOf(MarkdownNode.Text(start, position, url))))
-                } else {
+                is Link -> {
                     val start = skip("[")
-                    val children = inlines(node.children, inTable)
+                    val children = linkText(node.children, inTable)
                     skipLinkTarget()
                     add(MarkdownNode.Link(start, position, LinkTarget.Url(node.destination), children))
                 }
 
                 is Image -> {
                     val start = skip("![")
-                    val alt = inlines(node.children, inTable).plainText().ifBlank { null }
+                    val alt = linkText(node.children, inTable).plainText().ifBlank { null }
                     skipLinkTarget()
                     add(MarkdownNode.Image(start, position, LinkTarget.Url(node.destination), alt))
                 }
 
                 is ContainerNode -> inlines(node.children, inTable).forEach(::add)
-                is LeafNode -> addText(node.literal, node.literal.replace(SPACES, " "))
+                is LeafNode -> {
+                    val literal = if (isStream) withoutAddedMarkers(node.literal) else node.literal
+                    addText(literal, literal.replace(SPACES, " "))
+                }
             }
         }
+        return if (inLink) result else result.flatMap { if (it is MarkdownNode.Text) linkUrls(it) else listOf(it) }
+    }
+
+    /** Turns plain URLs in [node] into links. */
+    private fun linkUrls(node: MarkdownNode.Text): List<Inline> {
+        val result = mutableListOf<Inline>()
+        var from = 0
+        var start = node.start
+        for (match in URL.findAll(node.text)) {
+            if (match.range.first > 0 && node.text[match.range.first - 1].let { !it.isWhitespace() && it !in "*_~(" }) continue
+            var url = match.value.trimEnd(*URL_END)
+            while (url.endsWith(')') && url.count { it == ')' } > url.count { it == '(' }) url = url.dropLast(1).trimEnd(*URL_END)
+            if (!URL.matches(url)) continue
+            val urlStart = text.indexOf(url, start)
+            // The source is different if the URL contains entities or escapes
+            if (urlStart == -1 || urlStart + url.length > node.end) continue
+            if (match.range.first > from) result += MarkdownNode.Text(start, urlStart, node.text.substring(from, match.range.first))
+            start = urlStart + url.length
+            from = match.range.first + url.length
+            val destination = if (url.startsWith("www.", ignoreCase = true)) "http://$url" else url
+            result += MarkdownNode.Link(urlStart, start, LinkTarget.Url(destination), listOf(MarkdownNode.Text(urlStart, start, url)))
+        }
+        if (from < node.text.length) result += MarkdownNode.Text(start, node.end, node.text.substring(from))
         return result
+    }
+
+    private fun linkText(nodes: List<Node>, inTable: Boolean): List<Inline> {
+        val wasInLink = inLink
+        inLink = true
+        return inlines(nodes, inTable).also { inLink = wasInLink }
     }
 
     private fun styled(node: ContainerNode, marker: String, inTable: Boolean, create: (Int, Int, List<Inline>) -> Inline): Inline {
@@ -392,11 +425,16 @@ private class NodeConverter(private val source: Source, val definitions: List<Li
         return create(start, position, children)
     }
 
-    /** The parser uses the same node for `http://a.b` and `[a](http://a.b)`. */
-    private fun isPlainUrl(): Boolean {
-        var i = position
-        while (i < inlineEnd && text[i] in " \t\r\n>") i++
-        return i < inlineEnd && text[i] != '['
+    /** The parser closes `**a` by adding `**`. Without this, that would also turn `$5` into `$5$` and `a == b` into `a == b==`. */
+    private fun withoutAddedMarkers(literal: String): String {
+        val shortest = literal.trimEnd(*ADDED_MARKERS).length
+        return (literal.length downTo shortest).map(literal::take).firstOrNull { text.startsWith(it, find(it)) } ?: literal
+    }
+
+    private fun backticks(from: Int): Int {
+        var end = from
+        while (end < inlineEnd && text[end] == '`') end++
+        return end - from
     }
 
     /** Where [written] is next, or [position] if it is missing, e.g. because a stream has not finished yet. */
@@ -456,5 +494,8 @@ private class NodeConverter(private val source: Source, val definitions: List<Li
 
     private companion object {
         val SPACES = Regex(" {2,}")
+        val ADDED_MARKERS = "*_~=+^$`])".toCharArray()
+        val URL = Regex("(?:https?://|www\\.)[^\\s<]+", RegexOption.IGNORE_CASE)
+        val URL_END = "?!.,:;*_~'\"".toCharArray()
     }
 }

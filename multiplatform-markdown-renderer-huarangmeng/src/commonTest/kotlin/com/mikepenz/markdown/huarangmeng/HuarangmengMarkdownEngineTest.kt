@@ -5,6 +5,7 @@ import com.mikepenz.markdown.parser.LinkTarget
 import com.mikepenz.markdown.parser.MarkdownNode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertSame
 
 class HuarangmengMarkdownEngineTest {
@@ -21,6 +22,7 @@ class HuarangmengMarkdownEngineTest {
             "```kt\na\n\n  b\n```\n\n    c\n      d\n\n```\ne",
             "| a | b |\n|---|---|\n| `c` | *e* |\n| f |\n| `g\\|h` | i | j |",
             "[a *b*](u \"t\") ![i *j* k](u)\n<http://m.n> http://o.p <q@r.s>",
+            "[http://a.b](http://a.b) **http://c.d** (http://e.f/g_h_i(j)). http://k.l/?m=n&o",
             "<div>\na\n</div>",
         )
         documents.forEach { assertEquals(JetBrainsMarkdownEngine().parse(it), engine.parse(it)) }
@@ -64,5 +66,29 @@ class HuarangmengMarkdownEngineTest {
         val first = stream.append("# a\n\nb **c")
         assertEquals("c", ((first.tail[1].children[1] as MarkdownNode.Strong).children.single() as MarkdownNode.Text).text)
         assertSame(first.tail[0], stream.append("** d").tail[0])
+    }
+
+    /** The parser closes code that isn't finished yet, so the closing backticks can be missing or have another length. */
+    @Test
+    fun unfinishedCodeInStream() {
+        for (markdown in listOf("a ``b` c", "``a`", "`a``", "- ```a`` b", "``a ` b``` c``")) {
+            val stream = engine.openStream()
+            val blocks = markdown.map { stream.append(it.toString()) }.last().tail
+            assertEquals(markdown.length, blocks.last().end, markdown)
+        }
+    }
+
+    @Test
+    fun streamHasNoAddedMarkers() {
+        for (markdown in listOf("a $5", "a == b", "c++", "2^10", "a [b", "a](b[*", "![a", "**a** *")) {
+            assertEquals(engine.parse(markdown).children, engine.openStream().append(markdown).tail)
+        }
+    }
+
+    /** The first lines of the quote are a heading or a table, but not an alert. */
+    @Test
+    fun alertWithoutParagraph() {
+        assertIs<MarkdownNode.Alert>(engine.parse("> [!TIP]\n==").children.single())
+        assertIs<MarkdownNode.Alert>(engine.parse("> [!TIP]\n| | a\nb\n|-|-|").children.first())
     }
 }

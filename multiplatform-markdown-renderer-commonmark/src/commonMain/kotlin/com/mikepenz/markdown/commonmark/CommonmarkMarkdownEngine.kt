@@ -89,6 +89,8 @@ private object HighlightProcessor : DelimiterProcessor {
     override fun process(openingRun: DelimiterRun, closingRun: DelimiterRun): Int {
         if (openingRun.length() != 2 || closingRun.length() != 2) return 0
         val opener = openingRun.opener
+        // Like the default engine, keep comparisons such as `==a=b==`
+        if (Nodes.between(opener, closingRun.closer).any { it is Text && '=' in it.literal }) return 0
         val highlight = HighlightNode()
         val spans = SourceSpans()
         spans.addAllFrom(openingRun.getOpeners(2))
