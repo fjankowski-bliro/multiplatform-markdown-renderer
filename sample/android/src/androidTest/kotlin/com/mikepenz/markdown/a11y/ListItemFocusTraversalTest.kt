@@ -73,6 +73,8 @@ class ListItemFocusTraversalTest {
                 }
             }
             n.stateDescription?.takeIf { it.isNotBlank() }?.let { parts += it.toString() }
+            // a checkbox has no description of its own, TalkBack words this state in the device language
+            if (n.isCheckable) parts += if (n.isChecked) "Checked" else "Unchecked"
             for (i in 0 until n.childCount) {
                 val c = n.getChild(i) ?: continue
                 if (!c.isScreenReaderFocusable) parts += spokenOf(c, links)

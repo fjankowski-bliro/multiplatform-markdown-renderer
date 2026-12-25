@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -244,7 +245,8 @@ fun Markdown(
         StreamingMarkdownSuccess(streamingMarkdownState = streamingMarkdownState, snapshot = snapshot, components = components, modifier = modifier)
     },
 ) {
-    val state by streamingMarkdownState.snapshot.collectAsState()
+    // without the key, the first composition with another state still sees the snapshot of the previous one
+    val state by key(streamingMarkdownState) { streamingMarkdownState.snapshot.collectAsState() }
 
     CompositionLocalProvider(
         LocalReferenceLinkHandler provides streamingMarkdownState.referenceLinkHandler,

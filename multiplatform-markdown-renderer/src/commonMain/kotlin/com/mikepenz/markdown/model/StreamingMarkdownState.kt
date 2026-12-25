@@ -37,18 +37,23 @@ fun rememberStreamingMarkdownState(
 
 /**
  * Collects append-only markdown chunks from this [Flow] into a remembered [StreamingMarkdownState].
+ *
+ * A new [Flow] instance starts a new, empty state. The instance must therefore stay the same across recompositions:
+ * `remember` it, or keep it in a view model, rather than creating or transforming it in the composable.
  */
 @Composable
 fun Flow<String>.collectAsStreamingMarkdownState(
     lookupLinks: Boolean = true,
     engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
-    referenceLinkHandler: ReferenceLinkHandler = remember { ReferenceLinkHandlerImpl() },
+    referenceLinkHandler: ReferenceLinkHandler = remember(this) { ReferenceLinkHandlerImpl() },
 ): StreamingMarkdownState {
-    val markdownState = rememberStreamingMarkdownState(
-        lookupLinks = lookupLinks,
-        engine = engine,
-        referenceLinkHandler = referenceLinkHandler,
-    )
+    val markdownState = remember(this, lookupLinks, engine, referenceLinkHandler) {
+        StreamingMarkdownStateImpl(
+            lookupLinks = lookupLinks,
+            engine = engine,
+            referenceLinkHandler = referenceLinkHandler,
+        )
+    }
 
     LaunchedEffect(this, markdownState) {
         collect { chunk ->

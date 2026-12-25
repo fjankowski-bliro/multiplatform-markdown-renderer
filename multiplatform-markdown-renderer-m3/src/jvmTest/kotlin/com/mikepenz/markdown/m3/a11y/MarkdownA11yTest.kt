@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.SemanticsMatcher
@@ -169,8 +170,8 @@ class MarkdownA11yTest {
         val open = findNodeWhoseTextContains(root, "Pack water") ?: error("Could not locate the open task")
         val done = findNodeWhoseTextContains(root, "Charge phone") ?: error("Could not locate the done task")
         assertTrue(open.id != done.id, "Each task must be its own stop")
-        assertEquals("Unchecked", open.config.getOrElseNullable(SemanticsProperties.StateDescription) { null })
-        assertEquals("Checked", done.config.getOrElseNullable(SemanticsProperties.StateDescription) { null })
+        assertEquals(ToggleableState.Off, open.config.getOrElseNullable(SemanticsProperties.ToggleableState) { null })
+        assertEquals(ToggleableState.On, done.config.getOrElseNullable(SemanticsProperties.ToggleableState) { null })
         assertTrue(
             open.config.getOrElseNullable(SemanticsProperties.Role) { null } == Role.Checkbox,
             "The task keeps the checkbox role so TalkBack announces it as a checkbox, was " +
@@ -186,7 +187,7 @@ class MarkdownA11yTest {
         val root = onRoot().fetchSemanticsNode()
 
         val item = findNodeWhoseTextContains(root, "the docs") ?: error("Could not locate the task")
-        assertEquals("Unchecked", item.config.getOrElseNullable(SemanticsProperties.StateDescription) { null })
+        assertEquals(ToggleableState.Off, item.config.getOrElseNullable(SemanticsProperties.ToggleableState) { null })
         assertEquals(listOf("https://example.com/docs"), item.linkUrls())
     }
 

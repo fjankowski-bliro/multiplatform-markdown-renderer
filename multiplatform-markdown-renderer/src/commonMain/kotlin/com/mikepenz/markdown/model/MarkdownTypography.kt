@@ -20,6 +20,8 @@ interface MarkdownTypography {
     val paragraph: TextStyle
     val ordered: TextStyle
     val bullet: TextStyle
+
+    /** Style of the paragraphs in list items. Their markers use [ordered] and [bullet]. */
     val list: TextStyle
     val textLink: TextLinkStyles
     val table: TextStyle

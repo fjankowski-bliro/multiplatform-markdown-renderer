@@ -241,11 +241,15 @@ private class JetBrainsNodeConverter(private val source: CharSequence) {
         /** @param inner The [node] without its delimiters. */
         fun addAutoLink(start: Int, end: Int, inner: ASTNode, prefix: String = "") {
             finishText()
+            // Unlike in other text, a backslash is just a character here
+            val text = EntityConverter.replaceEntities(inner.raw, processEntities = true, processEscapes = false)
             if (inLink) {
-                addText(start, end, inner.raw)
+                addText(start, end, text)
             } else {
-                val text = MarkdownNode.Text(inner.startOffset, inner.endOffset, inner.raw)
-                result += MarkdownNode.Link(start, end, LinkTarget.Url(prefix + inner.raw), listOf(text))
+                // Without a scheme there is nothing to open the link with
+                val scheme = if (text.startsWith("www.", ignoreCase = true)) "http://" else prefix
+                val children = listOf(MarkdownNode.Text(inner.startOffset, inner.endOffset, text))
+                result += MarkdownNode.Link(start, end, LinkTarget.Url(scheme + text), children)
             }
         }
 

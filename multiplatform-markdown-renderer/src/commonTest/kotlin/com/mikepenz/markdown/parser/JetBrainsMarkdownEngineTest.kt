@@ -55,7 +55,7 @@ class JetBrainsMarkdownEngineTest {
     @Test
     fun escapesAndEntitiesAreResolved() {
         val text = assertIs<Text>(inlines("\\* &amp; &#128512; &#xFFFFFFFF; &nope; \\&amp;").single()).text
-        assertEquals("* & \uD83D\uDE00 \uFFFD &nope; &amp;", text)
+        assertEquals("* & \uD83D\uDE00 &#xFFFFFFFF; &nope; &amp;", text)
     }
 
     @Test

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
@@ -180,12 +181,23 @@ private fun MarkdownNestedListItem(
         }
 
         else -> {
-            MarkdownElement(
-                node = nestedChild,
-                components = markdownComponents,
-                content = content,
-                includeSpacer = false
-            )
+            // the paragraphs of a list item take the `list` style
+            val typography = LocalMarkdownTypography.current
+            val itemTypography = remember(typography, nestedChild is MarkdownNode.Paragraph) {
+                if (nestedChild is MarkdownNode.Paragraph && typography.list != typography.paragraph) {
+                    object : MarkdownTypography by typography {
+                        override val paragraph = typography.list
+                    }
+                } else typography
+            }
+            CompositionLocalProvider(LocalMarkdownTypography provides itemTypography) {
+                MarkdownElement(
+                    node = nestedChild,
+                    components = markdownComponents,
+                    content = content,
+                    includeSpacer = false
+                )
+            }
         }
     }
 }

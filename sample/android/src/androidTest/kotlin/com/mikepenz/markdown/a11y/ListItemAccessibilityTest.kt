@@ -86,6 +86,8 @@ class ListItemAccessibilityTest {
         fun read(i: AccessibilityNodeInfo) {
             (i.text ?: i.contentDescription)?.toString()?.takeIf { it.isNotBlank() }?.let { parts += it }
             i.stateDescription?.toString()?.takeIf { it.isNotBlank() }?.let { parts += it }
+            // a checkbox has no description of its own, TalkBack words this state in the device language
+            if (i.isCheckable) parts += if (i.isChecked) "Checked" else "Unchecked"
             links += i.linkTexts()
         }
         read(info)

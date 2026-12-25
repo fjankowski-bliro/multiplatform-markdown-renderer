@@ -6,13 +6,10 @@
   the surrounding block, empty code blocks no longer show their closing fence, and code blocks
   without a closing fence show their last line. While streaming, the line being written is
   therefore visible, including a closing fence that is not complete yet.
-- **Bug Fix**: Table rows with fewer cells than the header are filled with empty cells, so their cells
-  line up with the columns.
-- **Behavior Change**: Text renders entities such as `&amp;` as their character. It also no longer
-  drops parts of the source, e.g. `<String>` in inline code, or adds an extra space where an
-  indented line continues a paragraph.
-- **Behavior Change**: Tasks with a capital X (`- [X]`) are checked. HTML blocks, link definitions,
-  lines that contain only spaces, and line breaks at the end of a document take up less or no space.
+- **Behavior Change**: Text no longer drops parts of the source, e.g. `<String>` in inline code, or adds an
+  extra space where an indented line continues a paragraph.
+- **Behavior Change**: HTML blocks, link definitions, lines that contain only spaces, and line breaks at the
+  end of a document take up less or no space.
 - **Breaking Change**: Everything that used the `ASTNode` of JetBrains Markdown uses the parser
   independent `MarkdownNode` instead, e.g. `MarkdownComponentModel.node`, `State.Success.node` and
   `StreamingMarkdownState.Snapshot`. Nodes have a class per element with the values needed to render
@@ -43,6 +40,39 @@
       `buildMarkdownAnnotatedString(content, listOf(link), annotatorSettings)`
     - `mapAutoLinkToType`, and the deprecated `buildMarkdownAnnotatedString` overload without
       `annotatorSettings`
+- **Behavior Change**: On desktop, the Coil 2 image loader (`loadPicture`, `fetchImage`) gives up on an image
+  which is larger than 10 MiB or 32 megapixels, sends nothing for 10 seconds, is cut off before its
+  `Content-Length`, or is still loading after 30 seconds. Loaded images are cached by URL (up to 64 images / 64 MiB of pixels) until evicted or the app
+  restarts, so an image which changes under the same URL is not loaded again. At most 8 images load at once, and an image
+  which leaves the screen while waiting for its turn is not loaded.
+- **New Feature**: The M2/M3 `Markdown(content, ...)` functions accept `lookupLinks`, `retainState` and
+  `immediate`, like the core function. Pass `retainState = true` for text which updates (such as a streamed
+  reply), so it doesn't flicker to `loading` on every change. The defaults are unchanged. Arguments after
+  `referenceLinkHandler` which are passed by position need to be named. If a file also imports
+  `com.mikepenz.markdown.compose.Markdown` to get these options, remove that import, as such calls are now
+  ambiguous.
+- **Behavior Change**: HTML entities such as `&amp;`, `&copy;` or `&#128512;` are decoded in text, link and
+  image destinations and alt text, not in code. `EntityConverter.replaceEntities(processEntities = true)` returns surrogate pairs above U+FFFF and keeps
+  numbers which are no character as written.
+- **Behavior Change**: `<url>` destinations work in links, images and definitions, and `www.` links open with
+  `http://`. The `linkInteractionListener` receives the decoded destination without angle brackets.
+- **Behavior Change**: The default `textLink` of the M2/M3 `markdownTypography()` sets only bold and underline.
+  Links take size and font of the surrounding text instead of the body text style.
+- **Behavior Change**: The `list` text style of `MarkdownTypography` now styles the paragraphs of list items.
+  In the M2/M3 `markdownTypography()` it defaults to `paragraph`, so default rendering is unchanged.
+- **Behavior Change**: Ordered lists indented by up to 3 spaces keep their start number, `[X]` is a checked
+  task, and table rows with fewer cells than the header get empty cells.
+- **Behavior Change**: A linked image which is shown as a block is clickable, and quote and alert bars are on
+  the right in right-to-left layouts.
+- **Behavior Change**: The M2/M3 `Markdown` functions keep the Material checkbox of task lists when you pass your
+  own `components`, instead of showing a text `[x]`, unless you set `checkbox`. To keep the text checkbox, pass
+  `checkbox = { CurrentComponentsBridge.checkbox(it) }`.
+- **Behavior Change**: The M2/M3 checkboxes set `toggleableState` instead of the English `stateDescription`
+  "Checked" / "Unchecked", so screen readers announce the state in their own language. Update UI tests which
+  match on these strings.
+- **Behavior Change**: `collectAsStreamingMarkdownState()` starts an empty state (and, by default, a new
+  `referenceLinkHandler`) for a new `Flow` instance instead of appending to the old content. Keep the instance
+  stable across recompositions, e.g. with `remember`.
 - **Behavior Change**: `StreamingMarkdownState.append(...)` parses on `Dispatchers.Default` instead of
   the calling thread. It now always suspends, and an append which has started completes even if the
   caller is cancelled. `content` can be read from any thread.
