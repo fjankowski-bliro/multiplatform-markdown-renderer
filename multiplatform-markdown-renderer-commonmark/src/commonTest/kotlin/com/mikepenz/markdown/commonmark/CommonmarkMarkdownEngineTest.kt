@@ -56,4 +56,37 @@ class CommonmarkMarkdownEngineTest {
         // The paragraph, 51 styles and the text in them
         assertTrue(levels.count() <= 53)
     }
+
+    @Test
+    fun formulasMatchTheDefaultEngine() {
+        listOf(
+            "a \$x^2\$ \$a*b*c\$ \$\\{1, 2\\}\$ b",
+            "Pay \$100 **or** \$50, `\$x\$`",
+            "\\\$1\$",
+            "\$\$x\$\$\n\na \$\$x\$\$ b",
+            "# \$x\$\n\n- \$\$x\$\$\n\n| a |\n|---|\n| \$x\$ |",
+            // Not closed, so everything after them has to stay as it is
+            "\$\$\$ a\n\n- b\n- **c**",
+            "\$\$\na\n\n# b",
+            "\\[a](b)\n\n# c",
+            "> \$\$\n> a\n>\n> *b*",
+            "\$\$a\n> \$\$ b\n\n*c*",
+        ).forEach { assertEquals(JetBrainsMarkdownEngine().parse(it), engine.parse(it)) }
+    }
+
+    @Test
+    fun formulaBlocks() {
+        fun formula(end: Int, formula: String) = MarkdownNode.Paragraph(0, end, listOf(MarkdownNode.Math(0, end, formula, display = true)))
+        assertEquals(listOf(formula(11, "x\n= y")), engine.parse("\$\$\nx\n= y\n\$\$").children)
+        assertEquals(listOf(formula(7, "x"), MarkdownNode.Paragraph(8, 9, listOf(MarkdownNode.Text(8, 9, "b")))), engine.parse("\\[\nx\n\\]\nb").children)
+        assertEquals(listOf(formula(7, "x"), MarkdownNode.Paragraph(8, 9, listOf(MarkdownNode.Text(8, 9, "b")))), engine.parse("\$\$\nx\n\$\$ b").children)
+        // The formula on the first line is part of its paragraph, so the second line doesn't open another one
+        assertEquals(MarkdownNode.Paragraph(12, 13, listOf(MarkdownNode.Text(12, 13, "c"))), engine.parse("\$\$a\$\$ b\n\$\$\n\nc").children.last())
+    }
+
+    @Test
+    fun formulasInBackslashes() {
+        val expected = listOf(MarkdownNode.Text(0, 2, "a "), MarkdownNode.Math(2, 7, "x", display = false), MarkdownNode.Text(7, 9, " b"))
+        assertEquals(listOf(MarkdownNode.Paragraph(0, 9, expected)), engine.parse("a \\(x\\) b").children)
+    }
 }

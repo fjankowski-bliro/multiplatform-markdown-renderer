@@ -17,6 +17,7 @@ kotlin {
             implementation(libs.commonmark.core)
             implementation(libs.commonmark.alerts)
             implementation(libs.commonmark.autolink)
+            implementation(libs.commonmark.latex)
             implementation(libs.commonmark.strikethrough)
             implementation(libs.commonmark.tables)
             implementation(libs.commonmark.tasks)

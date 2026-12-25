@@ -291,7 +291,7 @@ sealed interface MarkdownNode {
     /**
      * Rendered as written in the source.
      *
-     * @param formula The text between the `$` or `$$` delimiters.
+     * @param formula The text between the delimiters, e.g. `$` or `$$`.
      * @param display Whether the formula is meant to stand on its own line (`$$`).
      */
     @Immutable

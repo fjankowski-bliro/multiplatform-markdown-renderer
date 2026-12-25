@@ -521,9 +521,12 @@ There are also optional modules with engines for other parsers:
 
 | Module | Engine | Platforms | Streaming | Not supported |
 |---|---|---|---|---|
-| `multiplatform-markdown-renderer-commonmark` | `CommonmarkMarkdownEngine`, uses [commonmark-kotlin](https://github.com/fjankowski-bliro/commonmark-kotlin) | All | Parses everything again | `$x$` |
+| `multiplatform-markdown-renderer-commonmark` | `CommonmarkMarkdownEngine`, uses [commonmark-kotlin](https://github.com/fjankowski-bliro/commonmark-kotlin) | All | Parses everything again | |
 | `multiplatform-markdown-renderer-huarangmeng` | `HuarangmengMarkdownEngine`, uses [huarangmeng/Markdown](https://github.com/huarangmeng/Markdown) | All | Incremental, shows unfinished `**bold` as bold | `==x==`, `$x$`, links from a custom `ReferenceLinkHandler` |
 | `multiplatform-markdown-renderer-micromark` | `MicromarkMarkdownEngine`, uses [micromark](https://github.com/micromark/micromark) | JS and Wasm in the browser | Parses everything again | `==x==`, `$x$`, new links from a custom `ReferenceLinkHandler` |
+
+`CommonmarkMarkdownEngine` also recognizes formulas written as `\(x\)` and `\[x\]`, which are escaped brackets for the other engines. Formulas are
+shown as written, use a `MarkdownAnnotator` to render `MarkdownNode.Math`.
 
 To stream long texts, use the default engine or `HuarangmengMarkdownEngine`. The time for each chunk grows with the length of the
 text for engines that parse everything again, most of all for `MicromarkMarkdownEngine`.
@@ -541,8 +544,7 @@ Markdown(content, engine = engine)
 
 commonmark-kotlin is on GitHub Packages, which requires a login even for public packages. To build or use its module, set
 `gpr.user` and `gpr.key` (a token with the `read:packages` scope) in `~/.gradle/gradle.properties`. Projects that use the
-module also need the repository `https://maven.pkg.github.com/fjankowski-bliro/commonmark-kotlin`, and Android apps need
-[core library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring).
+module also need the repository `https://maven.pkg.github.com/fjankowski-bliro/commonmark-kotlin`.
 
 To use any other parser, implement `MarkdownEngine`, which turns text into `MarkdownNode`s.
 

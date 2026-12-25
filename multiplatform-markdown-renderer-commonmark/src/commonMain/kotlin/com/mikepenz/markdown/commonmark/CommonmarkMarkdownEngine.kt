@@ -15,6 +15,12 @@ import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TableBlock
 import org.commonmark.ext.gfm.tables.TableRow
 import org.commonmark.ext.gfm.tables.TablesExtension
+import org.commonmark.ext.latex.LatexInlineContentParser
+import org.commonmark.ext.latex.LatexNode
+import org.commonmark.ext.latex.block.LatexBlock
+import org.commonmark.ext.latex.block.LatexBlockParser
+import org.commonmark.ext.latex.block.LatexBlockParserFactory
+import org.commonmark.ext.latex.block.LatexBlockType
 import org.commonmark.ext.task.list.items.TaskListItemMarker
 import org.commonmark.ext.task.list.items.TaskListItemsExtension
 import org.commonmark.node.BlockQuote
@@ -43,24 +49,35 @@ import org.commonmark.node.ThematicBreak
 import org.commonmark.parser.IncludeSourceSpans
 import org.commonmark.parser.InlineParserContext
 import org.commonmark.parser.Parser
+import org.commonmark.parser.beta.InlineContentParser
+import org.commonmark.parser.beta.InlineContentParserFactory
+import org.commonmark.parser.beta.InlineParserState
 import org.commonmark.parser.beta.LinkInfo
 import org.commonmark.parser.beta.LinkProcessor
 import org.commonmark.parser.beta.LinkResult
+import org.commonmark.parser.beta.ParsedInline
 import org.commonmark.parser.beta.Scanner
+import org.commonmark.parser.block.BlockParserFactory
+import org.commonmark.parser.block.BlockStart
+import org.commonmark.parser.block.MatchedBlockParser
+import org.commonmark.parser.block.ParserState
 import org.commonmark.parser.delimiter.DelimiterProcessor
 import org.commonmark.parser.delimiter.DelimiterRun
 
 /**
- * Parses GitHub Flavored Markdown and `==highlights==` with
+ * Parses GitHub Flavored Markdown, `==highlights==` and formulas (`$x$`, `$$x$$`, `\(x\)`, `\[x\]`) with
  * [commonmark-kotlin](https://github.com/fjankowski-bliro/commonmark-kotlin).
  *
- * A stream parses the whole text again for every chunk. Formulas such as `$x$` are plain text.
+ * A stream parses the whole text again for every chunk.
  *
  * shortcut: `[a [b]](c)` is a link to `b` and not to `c`, even if `b` is not defined, as the parser allows no links in links
  * and doesn't tell [ReferenceProcessor] what surrounds a reference; needs a change in commonmark-kotlin
  */
 class CommonmarkMarkdownEngine : MarkdownEngine {
-    private val parser = Parser.builder()
+    override fun parse(content: String): MarkdownNode.Document =
+        MarkdownNode.Document(0, content.length, CommonmarkNodeConverter(content).blocks(parser(content).parse(content)))
+
+    private fun parser(content: String) = Parser.builder()
         .extensions(
             listOf(
                 AlertsExtension.create(),
@@ -70,13 +87,82 @@ class CommonmarkMarkdownEngine : MarkdownEngine {
                 TaskListItemsExtension.create(),
             ),
         )
+        .customBlockParserFactory(FormulaBlockFactory(content))
+        .customInlineContentParserFactory(FormulaFactory)
         .customDelimiterProcessor(HighlightProcessor)
         .linkProcessor(ReferenceProcessor)
         .includeSourceSpans(IncludeSourceSpans.BLOCKS_AND_INLINES)
         .build()
+}
 
-    override fun parse(content: String): MarkdownNode.Document =
-        MarkdownNode.Document(0, content.length, CommonmarkNodeConverter(content).blocks(parser.parse(content)))
+/**
+ * Starts a formula only if it is closed before the next blank line, unlike `LatexExtension`. Otherwise everything after an
+ * escaped link such as `\[a](b)` would become a formula.
+ */
+private class FormulaBlockFactory(private val source: String) : BlockParserFactory {
+    /** @param end The position of the closing marker, or else of the blank line. */
+    private class Scan(val end: Int, val isClosed: Boolean)
+
+    private val factory = LatexBlockParserFactory()
+    private val scans = mutableMapOf<LatexBlockType, Scan>()
+
+    override fun tryStart(state: ParserState, matchedBlockParser: MatchedBlockParser): BlockStart? {
+        val lineStart = state.line.sourceSpan?.inputIndex ?: 0
+        val start = lineStart + state.nextNonSpaceIndex
+        val type = LatexBlockType.entries.firstOrNull { source.startsWith(it.openingDelimiter, start) }
+        if (type != null) {
+            // The last result also applies to everything before its end, so no text is searched twice
+            val scan = scans[type]?.takeIf { start < it.end || start == it.end && state.activeBlockParser is LatexBlockParser }
+                ?: scan(start + type.openingDelimiter.length, type.closingDelimiter, quotes = source.substring(lineStart, start).count { it == '>' })
+            scans[type] = scan
+            if (!scan.isClosed) return BlockStart.none()
+        }
+        return factory.tryStart(state, matchedBlockParser)
+    }
+
+    /** Looks for a [marker] at the start or end of a line, as the parser ignores all others. */
+    private fun scan(start: Int, marker: String, quotes: Int): Scan {
+        var index = start
+        while (true) {
+            val lineEnd = source.indexOf('\n', index).let { if (it == -1) source.length else it }
+            if (index != start) {
+                var markers = 0
+                while (index < lineEnd && (source[index] in " \t\r" || source[index] == '>' && markers++ < quotes)) index++
+                if (index == lineEnd) return Scan(index, isClosed = false)
+                if (source.startsWith(marker, index)) return Scan(index, isClosed = true)
+            }
+            val line = source.substring(index, lineEnd).trimEnd()
+            val beforeMarker = line.removeSuffix(marker)
+            val isEscaped = beforeMarker.takeLastWhile { it == '\\' }.length % 2 == 1
+            if (beforeMarker.length < line.length && !isEscaped) return Scan(index + beforeMarker.length, isClosed = true)
+            if (lineEnd == source.length) return Scan(lineEnd, isClosed = false)
+            index = lineEnd + 1
+        }
+    }
+}
+
+/** Ignores formulas that end within inline code, as in "$5 for `$x`". */
+private object FormulaFactory : InlineContentParserFactory {
+    private val factory = LatexInlineContentParser.Factory()
+    override val triggerCharacters = factory.triggerCharacters
+
+    override fun create(): InlineContentParser {
+        val parser = factory.create()
+        var ignored = 0
+        return object : InlineContentParser {
+            override fun tryParse(inlineParserState: InlineParserState): ParsedInline? {
+                val scanner = inlineParserState.scanner()
+                val start = scanner.position
+                val formula = parser.tryParse(inlineParserState) ?: return null
+                // shortcut: only the first 100 in a block, as each one can search the rest of it; remember the end if that is too few
+                if (ignored >= 100) return formula
+                val isInCode = scanner.getSource(start, scanner.position).content.count { it == '`' } % 2 == 1
+                if (!isInCode) return formula
+                ignored++
+                return ParsedInline.none()
+            }
+        }
+    }
 }
 
 /** Inline elements in more than this many others are shown as their source, as [MarkdownEngine] asks for. */
@@ -147,6 +233,8 @@ private class CommonmarkNodeConverter(private val source: String) {
             is HtmlBlock -> MarkdownNode.HtmlBlock(start, end, node.literal.orEmpty())
             is LinkReferenceDefinition -> MarkdownNode.LinkDefinition(start, end, label(node.label), node.destination.orEmpty())
             is ThematicBreak -> MarkdownNode.HorizontalRule(start, end)
+            // The other engines have formulas within paragraphs only
+            is LatexBlock -> MarkdownNode.Paragraph(start, end, listOf(MarkdownNode.Math(start, end, node.latex, display = true)))
             is TableBlock -> {
                 val rows = node.children().flatMap { it.children() }.map { tableRow(it as TableRow) }
                 MarkdownNode.Table(start, end, rows.first(), rows.drop(1))
@@ -245,6 +333,7 @@ private class CommonmarkNodeConverter(private val source: String) {
                 is HighlightNode -> add(MarkdownNode.Highlight(node.start, node.end, inlines(node, inLink, depth + 1)))
                 is Code -> add(MarkdownNode.CodeSpan(node.start, node.end, node.literal))
                 is HtmlInline -> add(MarkdownNode.HtmlInline(node.start, node.end, node.literal))
+                is LatexNode -> add(MarkdownNode.Math(node.start, node.end, node.latex, display = node.openingDelimiter == "$$"))
             }
             position = if (node.sourceSpans.isEmpty()) result.lastOrNull()?.end ?: position else node.end
         }
@@ -267,6 +356,7 @@ private class CommonmarkNodeConverter(private val source: String) {
         when (it) {
             is MarkdownNode.Text -> it.text
             is MarkdownNode.CodeSpan -> it.code
+            is MarkdownNode.Math -> it.formula
             is MarkdownNode.Image -> it.alt.orEmpty()
             is MarkdownNode.SoftBreak, is MarkdownNode.HardBreak -> " "
             else -> it.children.filterIsInstance<Inline>().plainText()
