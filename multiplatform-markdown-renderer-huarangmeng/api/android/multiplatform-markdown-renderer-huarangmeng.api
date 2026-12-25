@@ -1,0 +1,7 @@
+public final class com/mikepenz/markdown/huarangmeng/HuarangmengMarkdownEngine : com/mikepenz/markdown/parser/MarkdownEngine {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun openStream ()Lcom/mikepenz/markdown/parser/MarkdownStream;
+	public fun parse (Ljava/lang/String;)Lcom/mikepenz/markdown/parser/MarkdownNode$Document;
+}
+

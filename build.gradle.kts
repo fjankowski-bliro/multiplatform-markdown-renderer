@@ -24,5 +24,13 @@ allprojects {
         mavenLocal()
         mavenCentral()
         google()
+        // Requires a login even for public packages
+        maven("https://maven.pkg.github.com/fjankowski-bliro/commonmark-kotlin") {
+            content { includeGroup("io.github.fjankowski-bliro") }
+            credentials {
+                username = providers.gradleProperty("gpr.user").orNull
+                password = providers.gradleProperty("gpr.key").orNull
+            }
+        }
     }
 }

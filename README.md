@@ -517,7 +517,29 @@ val engine = remember { JetBrainsMarkdownEngine(CommonMarkFlavourDescriptor()) }
 Markdown(content, engine = engine)
 ```
 
-To use a different parser, implement `MarkdownEngine`, which turns text into `MarkdownNode`s.
+There are also optional modules with engines for other parsers:
+
+| Module | Engine | Platforms | Streaming | Not supported |
+|---|---|---|---|---|
+| `multiplatform-markdown-renderer-commonmark` | `CommonmarkMarkdownEngine`, uses [commonmark-kotlin](https://github.com/fjankowski-bliro/commonmark-kotlin) | All | Parses everything again | `$x$` |
+| `multiplatform-markdown-renderer-huarangmeng` | `HuarangmengMarkdownEngine`, uses [huarangmeng/Markdown](https://github.com/huarangmeng/Markdown) | All | Incremental, shows unfinished `**bold` as bold | `==x==`, `$x$`, links from a custom `ReferenceLinkHandler` |
+| `multiplatform-markdown-renderer-micromark` | `MicromarkMarkdownEngine`, uses [micromark](https://github.com/micromark/micromark) | JS and Wasm in the browser | Parses everything again | `==x==`, `$x$`, new links from a custom `ReferenceLinkHandler` |
+
+```kotlin
+implementation("com.mikepenz:multiplatform-markdown-renderer-huarangmeng:${version}")
+```
+
+```kotlin
+val engine = remember { HuarangmengMarkdownEngine() }
+Markdown(content, engine = engine)
+```
+
+commonmark-kotlin is on GitHub Packages, which requires a login even for public packages. To build or use its module, set
+`gpr.user` and `gpr.key` (a token with the `read:packages` scope) in `~/.gradle/gradle.properties`. Projects that use the
+module also need the repository `https://maven.pkg.github.com/fjankowski-bliro/commonmark-kotlin`, and Android apps need
+[core library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring).
+
+To use any other parser, implement `MarkdownEngine`, which turns text into `MarkdownNode`s.
 
 ### Table Support
 

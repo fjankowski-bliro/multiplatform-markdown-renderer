@@ -1,0 +1,17 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.mikepenz:multiplatform-markdown-renderer-micromark>
+final class com.mikepenz.markdown.micromark/MicromarkMarkdownEngine : com.mikepenz.markdown.parser/MarkdownEngine { // com.mikepenz.markdown.micromark/MicromarkMarkdownEngine|null[0]
+    constructor <init>() // com.mikepenz.markdown.micromark/MicromarkMarkdownEngine.<init>|<init>(){}[0]
+
+    final fun parse(kotlin/String): com.mikepenz.markdown.parser/MarkdownNode.Document // com.mikepenz.markdown.micromark/MicromarkMarkdownEngine.parse|parse(kotlin.String){}[0]
+}
+
+final val com.mikepenz.markdown.micromark/com_mikepenz_markdown_micromark_MicromarkMarkdownEngine$stableprop // com.mikepenz.markdown.micromark/com_mikepenz_markdown_micromark_MicromarkMarkdownEngine$stableprop|#static{}com_mikepenz_markdown_micromark_MicromarkMarkdownEngine$stableprop[0]
+
+final fun com.mikepenz.markdown.micromark/com_mikepenz_markdown_micromark_MicromarkMarkdownEngine$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.micromark/com_mikepenz_markdown_micromark_MicromarkMarkdownEngine$stableprop_getter|com_mikepenz_markdown_micromark_MicromarkMarkdownEngine$stableprop_getter(){}[0]
