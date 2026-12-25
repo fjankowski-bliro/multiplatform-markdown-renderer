@@ -12,7 +12,7 @@
   Rendering a parsed `State.Success` is unchanged.
 - **Behavior Change**: Quotes, lists and inline elements nested deeper than 50 levels show their Markdown
   source as plain text, instead of overflowing the stack.
-- **Behavior Change**: Content with a line which starts with more than 500 characters of indentation and
+- **Behavior Change**: Content with a line which starts with more than 200 characters of indentation and
   container markers (any mix of space, tab, `>`, `-`, `*`, `+`, `.`, `)`, digits, `[`, `]`, `x`, `X`, a tab
   counting as 4) is not
   parsed, also if that line is in a code block: the parser's time and memory grow steeply with the nesting
