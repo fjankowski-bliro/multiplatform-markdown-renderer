@@ -7,42 +7,24 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mikepenz.markdown.colors
 import com.mikepenz.markdown.compose.Markdown
-import com.mikepenz.markdown.model.DefaultMarkdownColors
-import com.mikepenz.markdown.model.DefaultMarkdownTypography
 import com.mikepenz.markdown.model.markdownDimens
+import com.mikepenz.markdown.typography
 import kotlin.test.Test
 
 /** A table's width is columns * cell width, which must never exceed what Compose `Constraints` can hold. */
 @OptIn(ExperimentalTestApi::class)
 class WideTableTest {
-    private val colors = DefaultMarkdownColors(
-        text = Color.Black,
-        codeBackground = Color.LightGray,
-        inlineCodeBackground = Color.LightGray,
-        dividerColor = Color.Gray,
-        tableBackground = Color.White,
-        highlightText = Color.Black,
-        highlightBackground = Color.Yellow,
-    )
-    private val style = TextStyle.Default
-    private val typography = DefaultMarkdownTypography(
-        style, style, style, style, style, style, style, style, style, style, style, style, style, style,
-        TextLinkStyles(), style,
-    )
-
     private fun table(columns: Int, rows: Int) =
         "|a".repeat(columns) + "|\n" + "|-".repeat(columns) + "|\n" + ("|b".repeat(columns) + "|\n").repeat(rows)
 
@@ -74,6 +56,12 @@ class WideTableTest {
 
     @Test
     fun wideTableRendersInAVeryTallParent() = assertRenders(columns = 1000, rows = 1) { content ->
-        Box(Modifier.requiredHeight(13_000.dp)) { content() }
+        Box(Modifier.requiredHeight(11_000.dp)) { content() }
+    }
+
+    // 31998px, just below the height from which the narrower limit applies
+    @Test
+    fun wideTableRendersInAParentJustBelowTheHeightThreshold() = assertRenders(columns = 1000, rows = 1) { content ->
+        Box(Modifier.requiredHeight(10_666.dp)) { content() }
     }
 }

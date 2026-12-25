@@ -6,18 +6,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.TextStyle
-import com.mikepenz.markdown.model.DefaultMarkdownColors
-import com.mikepenz.markdown.model.DefaultMarkdownTypography
+import com.mikepenz.markdown.colors
 import com.mikepenz.markdown.model.MarkdownState
 import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.model.rememberMarkdownState
+import com.mikepenz.markdown.typography
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
@@ -25,21 +22,6 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class MarkdownStateUiTest {
-    private val colors = DefaultMarkdownColors(
-        text = Color.Black,
-        codeBackground = Color.LightGray,
-        inlineCodeBackground = Color.LightGray,
-        dividerColor = Color.Gray,
-        tableBackground = Color.White,
-        highlightText = Color.Black,
-        highlightBackground = Color.Yellow,
-    )
-    private val style = TextStyle.Default
-    private val typography = DefaultMarkdownTypography(
-        style, style, style, style, style, style, style, style, style, style, style, style, style, style,
-        TextLinkStyles(), style,
-    )
-
     @Test
     fun modifierChangeDoesNotShowLoadingAgain() = runComposeUiTest {
         // large enough that a re-parse could not finish before the loading slot gets composed
@@ -117,6 +99,27 @@ class MarkdownStateUiTest {
 
         key = 2
         waitUntil(timeoutMillis = 5_000) { content() == "third" }
+    }
+
+    @Test
+    fun cancelledBlockKeepsTheRetainedContent() = runComposeUiTest {
+        var key by mutableStateOf(0)
+        lateinit var markdownState: MarkdownState
+        setContent {
+            markdownState = rememberMarkdownState(key, retainState = true) {
+                if (key == 0) "first" else awaitCancellation()
+            }
+        }
+        fun content() = (markdownState.state.value as? State.Success)?.content
+        waitUntil(timeoutMillis = 5_000) { content() == "first" }
+
+        // the second change cancels the block started by the first
+        key = 1
+        waitForIdle()
+        key = 2
+        waitForIdle()
+
+        assertEquals("first", content())
     }
 
     @Test

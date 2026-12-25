@@ -1,5 +1,6 @@
 package com.mikepenz.markdown.model
 
+import com.mikepenz.markdown.utils.MAX_CONTAINER_PREFIX_LENGTH
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -10,7 +11,9 @@ import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import org.intellij.markdown.parser.CancellationToken
+import org.intellij.markdown.parser.EmptyStreamingMarkdownFile
 import org.intellij.markdown.parser.MarkdownParser
+import org.intellij.markdown.parser.StreamingMarkdownFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -200,6 +203,36 @@ class StreamingMarkdownStateTest {
         val types = (snapshot.stableAst + snapshot.unstableAstTail).types()
         assertTrue(MarkdownElementTypes.CODE_FENCE in types)
         assertTrue(MarkdownElementTypes.PARAGRAPH in types)
+    }
+
+    @Test
+    fun containerPrefixPastTheLimitAcrossChunksStopsTheParser() = runTest {
+        var parserCalls = 0
+        val parser = object : StreamingMarkdownFile by EmptyStreamingMarkdownFile(GFMFlavourDescriptor()) {
+            override fun append(text: CharSequence) {
+                parserCalls++
+            }
+        }
+        val state = StreamingMarkdownStateImpl(
+            lookupLinks = true,
+            flavour = GFMFlavourDescriptor(),
+            referenceLinkHandler = ReferenceLinkHandlerImpl(),
+            streamingFile = parser,
+        )
+        val half = ">".repeat(MAX_CONTAINER_PREFIX_LENGTH / 2)
+
+        // exactly at the limit, and counted from the start again on the next line
+        listOf(half, half, "a\n", half).forEach { state.append(it) }
+        assertEquals(4, parserCalls)
+
+        listOf(half, ">", "a\n\nafter").forEach { state.append(it) }
+
+        assertEquals(5, parserCalls)
+        val snapshot = state.snapshot.value
+        assertTrue(snapshot.stableAst.isEmpty())
+        assertEquals(listOf(MarkdownElementTypes.PARAGRAPH), snapshot.unstableAstTail.types())
+        assertEquals(state.content.length, snapshot.unstableAstTail.single().endOffset)
+        assertTrue(state.content.endsWith("after"))
     }
 
     @Test

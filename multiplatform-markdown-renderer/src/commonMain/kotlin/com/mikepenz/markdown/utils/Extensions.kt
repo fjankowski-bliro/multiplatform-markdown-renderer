@@ -11,6 +11,7 @@ import com.mikepenz.markdown.model.MarkdownColors
 import com.mikepenz.markdown.model.MarkdownTypography
 import com.mikepenz.markdown.model.ReferenceLinkHandler
 import org.intellij.markdown.IElementType
+import org.intellij.markdown.MarkdownElementType
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.ASTNode
@@ -78,6 +79,44 @@ fun ASTNode.findAlertType(content: String): MarkdownAlertType? =
  * shortcut: fixed for blocks and inline elements alike, make it configurable if real documents need more.
  */
 internal const val MAX_NESTING_DEPTH = 50
+
+/**
+ * The parser's time and memory grow steeply with the container nesting depth, which the container prefix of a line
+ * bounds. Content with a longer prefix must never reach the parser: a few KB then keep it busy for tens of seconds or
+ * exhaust the heap for all threads. The limit leaves room for the [MAX_NESTING_DEPTH] levels which are rendered.
+ * shortcut: bounds the depth only, parse time still grows with the number of deeply nested or following blank lines.
+ * Add a time or size budget if that is too slow.
+ */
+internal const val MAX_CONTAINER_PREFIX_LENGTH = 200
+
+// "[", "]", "x" and "X" are task list boxes: "- [x] - [x] " nests like "- - " does
+private const val CONTAINER_PREFIX_CHARS = " \t>-*+.)0123456789[]xX"
+
+/**
+ * Follows the container prefix of each line through [text], which continues a line whose prefix is [prefix]
+ * columns long so far, or -1 if it already ended. Returns the same for the end of [text], or `null` once a prefix
+ * is longer than [MAX_CONTAINER_PREFIX_LENGTH].
+ */
+internal fun scanContainerPrefix(text: CharSequence, prefix: Int = 0): Int? {
+    var length = prefix
+    for (char in text) {
+        length = when {
+            char == '\n' -> 0
+            // a tab is up to 4 columns, counting it as one would let tab indented lines nest 4 times as deep
+            length >= 0 && char in CONTAINER_PREFIX_CHARS -> length + if (char == '\t') 4 else 1
+            else -> -1
+        }
+        if (length > MAX_CONTAINER_PREFIX_LENGTH) return null
+    }
+    return length
+}
+
+/** A leaf whose source text is shown as it is. Not a parser type, so no annotator takes it for its own. */
+internal val PLAIN_SOURCE: IElementType = MarkdownElementType("PLAIN_SOURCE")
+
+/** A paragraph showing the first [length] characters of the content as they are, for content which is not parsed. */
+internal fun plainSourceNode(length: Int): ASTNode =
+    CompositeASTNode(MarkdownElementTypes.PARAGRAPH, listOf(LeafASTNode(PLAIN_SOURCE, 0, length)))
 
 private val nestingInlineTypes = setOf(
     MarkdownElementTypes.EMPH,

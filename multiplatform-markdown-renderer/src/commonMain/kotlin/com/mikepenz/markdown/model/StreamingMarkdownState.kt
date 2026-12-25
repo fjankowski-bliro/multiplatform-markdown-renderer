@@ -7,6 +7,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import com.mikepenz.markdown.utils.AppendOnlyText
 import com.mikepenz.markdown.utils.lookupLinkDefinition
+import com.mikepenz.markdown.utils.plainSourceNode
+import com.mikepenz.markdown.utils.scanContainerPrefix
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -80,6 +82,8 @@ interface StreamingMarkdownState {
      *
      * This method is append-only. Callers should append chunks in source order.
      * Parsing runs on [Dispatchers.Default]. An append which has started also completes if the caller is cancelled.
+     * If a line starts with too many container markers to be parsed, or the parser fails, this and all later snapshots
+     * hold the whole [content] as one plain text paragraph.
      */
     suspend fun append(chunk: String): Snapshot
 
@@ -95,6 +99,7 @@ internal class StreamingMarkdownStateImpl(
     private val lookupLinks: Boolean,
     private val flavour: MarkdownFlavourDescriptor,
     override val referenceLinkHandler: ReferenceLinkHandler,
+    private val streamingFile: StreamingMarkdownFile = EmptyStreamingMarkdownFile(flavour),
 ) : StreamingMarkdownState {
     internal constructor(input: Input) : this(
         lookupLinks = input.lookupLinks,
@@ -110,8 +115,9 @@ internal class StreamingMarkdownStateImpl(
     private val stableLinks = mutableMapOf<String, String?>()
     private var processedStableChildren = 0
     private var endsWithCr = false
+    private var containerPrefix: Int? = 0
+    private var parserFailed = false
     private val appendMutex = Mutex()
-    private val streamingFile: StreamingMarkdownFile = EmptyStreamingMarkdownFile(flavour)
 
     // FIXME: use explicit backing fields with Kotlin 2.4
     override val snapshot: StateFlow<StreamingMarkdownState.Snapshot>
@@ -139,7 +145,12 @@ internal class StreamingMarkdownStateImpl(
         val text = (if (endsWithCr) chunk.removePrefix("\n") else chunk).replace("\r\n", "\n").replace('\r', '\n')
         if (chunk.isNotEmpty()) endsWithCr = chunk.endsWith('\r')
         content.append(text)
-        streamingFile.append(text)
+        containerPrefix = containerPrefix?.let { scanContainerPrefix(text, it) }
+        // the parser keeps the text it failed on, so it is not fed again
+        parserFailed = parserFailed || containerPrefix == null || runCatching { streamingFile.append(text) }.isFailure
+        if (parserFailed) {
+            return StreamingMarkdownState.Snapshot(emptyList(), listOf(plainSourceNode(content.length))) to null
+        }
 
         val stableChildren = streamingFile.stableChildren
         val unstableTail = streamingFile.unstableTail

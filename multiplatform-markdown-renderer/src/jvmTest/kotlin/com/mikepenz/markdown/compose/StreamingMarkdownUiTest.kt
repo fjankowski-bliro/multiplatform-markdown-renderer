@@ -6,25 +6,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.TextStyle
+import com.mikepenz.markdown.colors
 import com.mikepenz.markdown.compose.components.CurrentComponentsBridge
 import com.mikepenz.markdown.compose.components.MarkdownComponent
 import com.mikepenz.markdown.compose.components.markdownComponents
-import com.mikepenz.markdown.model.DefaultMarkdownColors
-import com.mikepenz.markdown.model.DefaultMarkdownTypography
 import com.mikepenz.markdown.model.ReferenceLinkHandlerImpl
 import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.model.StreamingMarkdownState
 import com.mikepenz.markdown.model.StreamingMarkdownStateImpl
 import com.mikepenz.markdown.model.parseMarkdown
+import com.mikepenz.markdown.texts
+import com.mikepenz.markdown.typography
 import kotlinx.coroutines.runBlocking
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.getTextInNode
@@ -36,21 +31,6 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class StreamingMarkdownUiTest {
-    private val colors = DefaultMarkdownColors(
-        text = Color.Black,
-        codeBackground = Color.LightGray,
-        inlineCodeBackground = Color.LightGray,
-        dividerColor = Color.Gray,
-        tableBackground = Color.White,
-        highlightText = Color.Black,
-        highlightBackground = Color.Yellow,
-    )
-    private val style = TextStyle.Default
-    private val typography = DefaultMarkdownTypography(
-        style, style, style, style, style, style, style, style, style, style, style, style, style, style,
-        TextLinkStyles(), style,
-    )
-
     private val document = listOf(
         "# Title",
         "Some **bold** and `code` text.",
@@ -169,7 +149,4 @@ class StreamingMarkdownUiTest {
         runBlocking { chunks.forEach { state.append(it) } }
         return state
     }
-
-    private fun SemanticsNode.texts(): List<String> =
-        config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + children.flatMap { it.texts() }
 }

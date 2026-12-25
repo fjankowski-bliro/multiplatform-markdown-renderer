@@ -94,5 +94,23 @@ class CodeSpanAnnotationTest {
         assertEquals("a|b", cell("""**`a\|b`**"""))
         assertEquals("a|b", cell("""[`a\|b`](https://x)"""))
         assertEquals("List<T>|b", cell("""`List<T>\|b`"""))
+        // an autolink next to the code span rebuilds only the autolink
+        assertEquals("a|b  http://x.com", cell("""[`a\|b` http://x.com](u)"""))
+    }
+
+    @Test
+    fun onePaddingSpaceIsStripped() {
+        assertCode("`", "`` ` ``")
+        assertCode("a", "` a `")
+        assertCode(" a ", "`  a  `")
+        assertCode("a", "`\na\n`")
+        assertCode("a", "`\r\na\r\n`")
+        assertCode("a", "`\r\na `")
+        assertCode("a", "> ` a\n> `")
+        // only spaces and line endings count, and a span of nothing else keeps them
+        assertCode("\ta\t", "`\ta\t`")
+        assertCode("  ", "`  `")
+        // the space after the line ending is indentation, not content
+        assertCode("  ", "` \n `")
     }
 }

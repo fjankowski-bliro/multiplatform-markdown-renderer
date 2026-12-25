@@ -12,11 +12,25 @@
   Rendering a parsed `State.Success` is unchanged.
 - **Behavior Change**: Quotes, lists and inline elements nested deeper than 50 levels show their Markdown
   source as plain text, instead of overflowing the stack.
+- **Behavior Change**: Content with a line which starts with more than 200 characters of indentation and
+  container markers (any mix of space, tab, `>`, `-`, `*`, `+`, `.`, `)`, digits, `[`, `]`, `x`, `X`, a tab
+  counting as 4) is not
+  parsed, also if that line is in a code block: the parser's time and memory grow steeply with the nesting
+  depth. The whole content is shown as plain text and no links are looked up. `parseMarkdown` and
+  `MarkdownState` return a `State.Success` with a single paragraph, `StreamingMarkdownState` stays plain for
+  the rest of the stream. It does the same if the parser fails, instead of throwing from `append`.
+- **Behavior Change**: Very wide tables are capped at 60000px (8000px in a parent over 32000px tall) and
+  their columns shrink to fit. With the default dimens at 3x density, cells narrow from 126 columns (17 in such a tall parent), can
+  look empty from a few hundred and are always empty from 625 (84 in such a tall parent).
 - **Behavior Change**: In `rememberMarkdownState(vararg keys) { ... }`, a key change now cancels a still
   running block instead of waiting for it. If the keys change faster than the block completes, no result
-  is shown until they settle.
-- **Behavior Change**: Line endings are normalized. `State.Success.content` has CRLF replaced by LF, and
-  `StreamingMarkdownState.content` has CRLF and lone CR replaced by LF. With such input, `content` no
+  is shown until they settle. The state is `State.Loading` (no longer an empty `State.Success`) until the
+  first result, and a key change goes back to `State.Loading` immediately unless `retainState = true`. A
+  throwing block gives `State.Error` instead of propagating the exception.
+- **Behavior Change**: `Flow<String>.asMarkdownState()` now emits every parse which started, including
+  results which are already outdated. Use `retainState = true` to avoid `State.Loading` between them.
+- **Behavior Change**: Line endings are normalized. `State.Success.content` and
+  `StreamingMarkdownState.content` have CRLF and lone CR replaced by LF. With such input, `content` no
   longer equals the input string, and node offsets refer to `content`, not to the input.
 
 #### Version 0.47.0

@@ -3,11 +3,15 @@ package com.mikepenz.markdown.annotator
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
+import com.mikepenz.markdown.compose.elements.collectImageNodes
 import com.mikepenz.markdown.model.MarkdownAnnotator
 import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.parseMarkdown
+import com.mikepenz.markdown.utils.MAX_CONTAINER_PREFIX_LENGTH
 import org.intellij.markdown.MarkdownElementTypes
+import org.intellij.markdown.ast.getTextInNode
+import org.intellij.markdown.flavours.gfm.GFMElementTypes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -55,8 +59,28 @@ class DeepNestingAnnotationTest {
     }
 
     @Test
+    fun mathAnnotatorsDoNotSeeThePlainSourceFallback() {
+        val source = "Price list\n\n" + ">".repeat(MAX_CONTAINER_PREFIX_LENGTH + 1)
+        val paragraph = assertIs<State.Success>(parseMarkdown(source)).node.children.single()
+        val math = markdownAnnotator { _, child ->
+            (child.type == GFMElementTypes.INLINE_MATH).also { if (it) append("formula") }
+        }
+
+        assertEquals(source, source.buildMarkdownAnnotatedString(paragraph, TextStyle.Default, settingsWith(math)).text)
+    }
+
+    @Test
+    fun imagesPastTheCapAreNotCollected() {
+        // image annotations are matched to these nodes by index, and the annotator emits none past the cap
+        val markdown = "*a ".repeat(51) + "![a](deep.png)" + " a*".repeat(51) + " ![b](top.png)"
+        val paragraph = assertIs<State.Success>(parseMarkdown(markdown)).node.children.single()
+
+        assertEquals(listOf("![b](top.png)"), collectImageNodes(paragraph).map { it.getTextInNode(markdown).toString() })
+    }
+
+    @Test
     fun definitionInsideDeepQuoteIsFound() {
-        val state = assertIs<State.Success>(parseMarkdown(">".repeat(10_000) + " [deep]: https://example.com"))
+        val state = assertIs<State.Success>(parseMarkdown(">".repeat(190) + " [deep]: https://example.com"))
 
         assertEquals("https://example.com", state.referenceLinkHandler.find("[deep]"))
     }

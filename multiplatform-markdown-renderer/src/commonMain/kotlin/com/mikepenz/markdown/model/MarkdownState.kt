@@ -10,6 +10,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalInspectionMode
 import com.mikepenz.markdown.utils.lookupLinkDefinition
+import com.mikepenz.markdown.utils.plainSourceNode
+import com.mikepenz.markdown.utils.scanContainerPrefix
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -23,7 +25,9 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.withContext
+import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.ast.ASTNode
+import org.intellij.markdown.ast.CompositeASTNode
 import org.intellij.markdown.flavours.MarkdownFlavourDescriptor
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import org.intellij.markdown.parser.CancellationToken
@@ -234,9 +238,13 @@ internal class MarkdownStateImpl(
      */
     internal fun parseBlocking(): State {
         return try {
-            // the parser does not treat CRLF as a line break in fences and tables
-            val content = input.content.replace("\r\n", "\n")
-            val parsedResult = input.parser.buildMarkdownTreeFromString(content as CharSequence)
+            // the parser does not treat CRLF or a lone CR as a line break in fences and tables
+            val content = input.content.replace("\r\n", "\n").replace('\r', '\n')
+            val parsedResult = if (scanContainerPrefix(content) == null) {
+                CompositeASTNode(MarkdownElementTypes.MARKDOWN_FILE, listOf(plainSourceNode(content.length)))
+            } else {
+                input.parser.buildMarkdownTreeFromString(content as CharSequence)
+            }
             if (input.lookupLinks) {
                 val links = mutableMapOf<String, String?>()
                 lookupLinkDefinition(links, parsedResult, content, recursive = true)
@@ -294,6 +302,9 @@ fun parseMarkdownFlow(
  * and hand the already-parsed [State.Success] to the `Markdown` composable.
  *
  * Note: parsing happens on the calling thread. For large documents consider invoking this off the main thread.
+ *
+ * Content with a line starting with too many container markers is not parsed, the [State.Success] then holds it as one
+ * plain text paragraph.
  *
  * @param content The markdown content to parse.
  * @param lookupLinks Whether to lookup links in the parsed tree or not.

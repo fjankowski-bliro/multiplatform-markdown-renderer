@@ -1,5 +1,7 @@
 package com.mikepenz.markdown.model
 
+import com.mikepenz.markdown.utils.MAX_CONTAINER_PREFIX_LENGTH
+import org.intellij.markdown.MarkdownElementTypes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -85,13 +87,45 @@ class ParseMarkdownTest {
     }
 
     @Test
-    fun parseMarkdown_crlf_parsesLikeLf() {
+    fun parseMarkdown_crlfAndLoneCr_parseLikeLf() {
         val lf = "```\na\n```\ntail\n\n| a |\n|---|\n| 1 |\n"
 
         val expected = assertIs<State.Success>(parseMarkdown(lf))
-        val actual = assertIs<State.Success>(parseMarkdown(lf.replace("\n", "\r\n")))
+        listOf("\r\n", "\r").forEach { lineEnding ->
+            val actual = assertIs<State.Success>(parseMarkdown(lf.replace("\n", lineEnding)))
 
-        assertEquals(lf, actual.content)
-        assertEquals(expected.node.children.map { it.type }, actual.node.children.map { it.type })
+            assertEquals(lf, actual.content)
+            assertEquals(expected.node.children.map { it.type }, actual.node.children.map { it.type })
+        }
+    }
+
+    @Test
+    fun parseMarkdown_containerPrefixUpToTheLimit_isParsed() {
+        // the limit is per line
+        val line = ">".repeat(MAX_CONTAINER_PREFIX_LENGTH) + "a\n"
+        val state = assertIs<State.Success>(parseMarkdown(line + line))
+
+        assertEquals(MarkdownElementTypes.BLOCK_QUOTE, state.node.children.first().type)
+    }
+
+    @Test
+    fun parseMarkdown_containerPrefixPastTheLimit_isPlainSource() {
+        val length = MAX_CONTAINER_PREFIX_LENGTH + 1
+        listOf(
+            ">".repeat(length) + "a",
+            "text\r\n" + "- ".repeat(length / 2 + 1) + "a",
+            "- [x] ".repeat(length / 6 + 1) + "a",
+            "1. ".repeat(length / 3 + 1) + "a",
+            "\t".repeat(length / 4 + 1) + "a",
+            // 20 KB which keep the parser busy for more than 10 s
+            ("- ".repeat(999) + "a\n").repeat(10),
+        ).forEach { content ->
+            val state = assertIs<State.Success>(parseMarkdown(content))
+
+            val paragraph = state.node.children.single()
+            assertEquals(MarkdownElementTypes.PARAGRAPH, paragraph.type)
+            assertEquals(0, paragraph.startOffset)
+            assertEquals(state.content.length, paragraph.endOffset)
+        }
     }
 }

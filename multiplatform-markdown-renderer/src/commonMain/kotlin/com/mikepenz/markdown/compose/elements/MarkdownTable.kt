@@ -99,6 +99,9 @@ fun MarkdownTable(
         // leaves room for a height of 32766px, a width below 8191px for any height.
         val widthLimit = if (constraints.hasBoundedHeight && constraints.maxHeight > 32_000) 8_000 else 60_000
         // wider tables shrink their columns through the cell weights
+        // shortcut: the cell padding comes out of each column's share, so with default dimens at 3x density cells narrow
+        // from 126 columns and are empty from 625 (17 and 84 in a parent over 32000px tall). Show such tables as source
+        // text or split them if their content has to stay readable.
         val tableWidth = (columnsCount * tableCellWidth).coerceAtMost(with(LocalDensity.current) { widthLimit.toDp() })
         val scrollable = maxWidth <= tableWidth
         Column(

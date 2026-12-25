@@ -16,6 +16,7 @@ import com.mikepenz.markdown.model.MarkdownAnnotator
 import com.mikepenz.markdown.model.ReferenceLinkHandler
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.utils.MARKDOWN_TAG_IMAGE_URL
+import com.mikepenz.markdown.utils.PLAIN_SOURCE
 import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import com.mikepenz.markdown.utils.innerList
 import com.mikepenz.markdown.utils.isNestedTooDeep
@@ -201,7 +202,7 @@ fun AnnotatedString.Builder.appendMarkdownReference(
 
 // mapAutoLinkToType() rebuilds composites without a parent, which hides an enclosing table cell from code spans
 private fun List<ASTNode>.mapAutoLinksIfAny(): List<ASTNode> =
-    if (any { it.containsAutoLink() }) mapAutoLinkToType() else this
+    flatMap { if (it.containsAutoLink()) listOf(it).mapAutoLinkToType() else listOf(it) }
 
 private fun ASTNode.containsAutoLink(): Boolean = preOrder { it.type != MarkdownElementTypes.CODE_SPAN }.any {
     it.type == GFMTokenTypes.GFM_AUTOLINK || it.type == MarkdownElementTypes.AUTOLINK || it.type == MarkdownTokenTypes.EMAIL_AUTOLINK
@@ -260,18 +261,23 @@ private fun AnnotatedString.Builder.appendCodeSpanContent(
     // GFM unescapes `\|` in table cells, even inside code
     val inCell = generateSequence(node.parent) { it.parent }.any { it.type == GFMTokenTypes.CELL }
     var lineStart = false
-    node.children.innerList().forEach { child ->
+    val tokens = node.children.innerList().filterNot { child ->
         // quote markers and indentation of a continuation line are not part of the code
         val linePrefix = lineStart && (child.type == MarkdownTokenTypes.BLOCK_QUOTE || child.type == MarkdownTokenTypes.WHITE_SPACE)
         if (!linePrefix) lineStart = child.type == MarkdownTokenTypes.EOL
+        // the CR of a CRLF is its own token, which would hide the line ending from the check below
+        linePrefix || child.getTextInNode(content).toString() == "\r"
+    }
+    // CommonMark drops one space or line ending from each end if both have one, unless there is nothing else
+    val strip = tokens.any { token -> token.getTextInNode(content).any { it !in " \r\n" } } &&
+        tokens.first().getTextInNode(content).first() in " \n" && tokens.last().getTextInNode(content).last() in " \n"
 
-        if (annotate != null && annotate(content, child)) return@forEach
-        if (child.type == MarkdownTokenTypes.EOL) {
-            append(eol)
-        } else if (!linePrefix) {
-            val text = child.getTextInNode(content).toString().replace("\r", "")
-            append(if (inCell) text.replace("\\|", "|") else text)
-        }
+    tokens.forEachIndexed { index, child ->
+        if (annotate != null && annotate(content, child)) return@forEachIndexed
+        var text = if (child.type == MarkdownTokenTypes.EOL) eol.toString() else child.getTextInNode(content).toString().replace("\r", "")
+        if (strip && index == 0) text = text.drop(1)
+        if (strip && index == tokens.lastIndex) text = text.dropLast(1)
+        append(if (inCell) text.replace("\\|", "|") else text)
     }
 }
 
@@ -364,7 +370,7 @@ fun AnnotatedString.Builder.buildMarkdownAnnotatedString(
                     // must survive: without these branches the whole span (delimiters and the
                     // content between them) falls through to `else` and is silently dropped, so
                     // e.g. "Pay bills $100 and $50" renders as "Pay bills 50".
-                    GFMElementTypes.INLINE_MATH, GFMElementTypes.BLOCK_MATH ->
+                    GFMElementTypes.INLINE_MATH, GFMElementTypes.BLOCK_MATH, PLAIN_SOURCE ->
                         append(child.getTextInNode(content))
 
                     GFMElementTypes.HIGHLIGHT -> {
