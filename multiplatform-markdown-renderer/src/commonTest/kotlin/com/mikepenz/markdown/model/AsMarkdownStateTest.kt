@@ -3,6 +3,7 @@ package com.mikepenz.markdown.model
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -168,5 +169,15 @@ class AsMarkdownStateTest {
         // Verify the pattern: we should have multiple Loading states (one per update with retainState=false)
         val loadingStates = states.filterIsInstance<State.Loading>()
         assertTrue(loadingStates.size >= 3, "Should have at least 3 Loading states (one per emission), got ${loadingStates.size}: $states")
+    }
+
+    @Test
+    fun asMarkdownState_emitsRunningParseWhenProducerIsFaster() = runTest {
+        // collected on the test dispatcher: the producer emits everything while the first parse still runs
+        val states = flowOf("a", "ab", "abc")
+            .asMarkdownState(retainState = true)
+            .toList()
+
+        assertEquals(listOf("a", "abc"), states.filterIsInstance<State.Success>().map { it.content })
     }
 }

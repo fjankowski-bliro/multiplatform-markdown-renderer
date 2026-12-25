@@ -62,9 +62,6 @@ private fun MarkdownCode(
     }
 }
 
-/** `replaceIndent` removes a blank first and last line, the added ones keep it from removing those of the code. */
-private fun String.withoutIndent() = "\n$this\n".replaceIndent()
-
 @Composable
 fun MarkdownCodeFence(
     content: String,
@@ -74,7 +71,7 @@ fun MarkdownCodeFence(
 ) {
     // Without a line break after the opening fence there is no code yet, e.g. while streaming
     if (content.indexOf('\n', node.start) == -1) return
-    block(node.code.withoutIndent(), node.info, style)
+    block(node.code, node.info, style)
 }
 
 @Composable
@@ -84,7 +81,7 @@ fun MarkdownCodeBlock(
     style: TextStyle = LocalMarkdownTypography.current.code,
     block: @Composable (String, String?, TextStyle) -> Unit = { code, language, style -> MarkdownCode(code = code, language = language, style = style) },
 ) {
-    block(node.code.withoutIndent(), null, style)
+    block(node.code, null, style)
 }
 
 @Composable

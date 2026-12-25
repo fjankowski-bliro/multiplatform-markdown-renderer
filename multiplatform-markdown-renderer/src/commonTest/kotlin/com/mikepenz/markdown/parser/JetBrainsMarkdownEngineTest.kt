@@ -72,7 +72,7 @@ class JetBrainsMarkdownEngineTest {
         fun code(markdown: String) = assertIs<CodeSpan>(inlines(markdown).single()).code
         assertEquals("List<A> \\* &amp;", code("`List<A> \\* &amp;`"))
         assertEquals("`a`", code("`` `a` ``"))
-        assertEquals("a b", code("`a\nb`"))
+        assertEquals("a\nb", code("`a\nb`"))
     }
 
     @Test

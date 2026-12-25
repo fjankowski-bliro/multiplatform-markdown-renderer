@@ -1,14 +1,17 @@
 package com.mikepenz.markdown.model
 
+import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownEngine
+import com.mikepenz.markdown.parser.MarkdownNode
+import com.mikepenz.markdown.parser.MarkdownNode.Paragraph
+import com.mikepenz.markdown.parser.MarkdownStream
+import com.mikepenz.markdown.utils.MAX_CONTAINER_PREFIX_LENGTH
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
-import com.mikepenz.markdown.parser.MarkdownNode
-import com.mikepenz.markdown.parser.MarkdownNode.Paragraph
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -194,6 +197,64 @@ class StreamingMarkdownStateTest {
         val links = mapOf("[*a*]" to "u1", "[b]" to "u2", "http://c.d" to "http://c.d", "[j*]" to "u3", "[L &amp;]" to "u4")
         links.forEach { (label, url) -> assertEquals(url, state.referenceLinkHandler.find(label), label) }
         assertEquals("", state.referenceLinkHandler.find("http://e.f"))
+    }
+
+    @Test
+    fun appendNormalisesCrlfIncludingPairsSplitAcrossChunks() = runTest {
+        val state = streamingState()
+
+        state.append("```\r\na\r")
+        val snapshot = state.append("\n```\r\ntail")
+
+        assertEquals("```\na\n```\ntail", state.content.toString())
+        val types = (snapshot.stableAst + snapshot.unstableAstTail).types()
+        assertTrue(MarkdownNode.FencedCode::class in types)
+        assertTrue(Paragraph::class in types)
+    }
+
+    @Test
+    fun containerPrefixPastTheLimitAcrossChunksStopsTheParser() = runTest {
+        var parserCalls = 0
+        val engine = object : MarkdownEngine {
+            override fun parse(content: String) = error("not used")
+            override fun openStream() = object : MarkdownStream {
+                override fun append(chunk: String): MarkdownStream.Snapshot {
+                    parserCalls++
+                    return MarkdownStream.Snapshot(emptyList(), emptyList())
+                }
+            }
+        }
+        val state = StreamingMarkdownStateImpl(
+            lookupLinks = true,
+            engine = engine,
+            referenceLinkHandler = ReferenceLinkHandlerImpl(),
+        )
+        val half = ">".repeat(MAX_CONTAINER_PREFIX_LENGTH / 2)
+
+        // exactly at the limit, and counted from the start again on the next line
+        listOf(half, half, "a\n", half).forEach { state.append(it) }
+        assertEquals(4, parserCalls)
+
+        listOf(half, ">", "a\n\nafter").forEach { state.append(it) }
+
+        assertEquals(5, parserCalls)
+        val snapshot = state.snapshot.value
+        assertTrue(snapshot.stableAst.isEmpty())
+        assertEquals(listOf(Paragraph::class), snapshot.unstableAstTail.types())
+        assertEquals(state.content.length, snapshot.unstableAstTail.single().end)
+        assertTrue(state.content.endsWith("after"))
+    }
+
+    @Test
+    fun appendTurnsLoneCarriageReturnsIntoLineBreaks() = runTest {
+        val state = streamingState()
+
+        state.append("# Title\rbody\r")
+        state.append("")
+        state.append("\nmore\r")
+        state.append("\rend")
+
+        assertEquals("# Title\nbody\nmore\n\nend", state.content.toString())
     }
 
     private fun streamingState(

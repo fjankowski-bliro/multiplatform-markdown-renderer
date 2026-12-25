@@ -1,5 +1,7 @@
 package com.mikepenz.markdown.model
 
+import com.mikepenz.markdown.parser.MarkdownNode
+import com.mikepenz.markdown.utils.MAX_CONTAINER_PREFIX_LENGTH
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -82,5 +84,47 @@ class ParseMarkdownTest {
         // Then the function returns an Error state carrying the throwable, rather than throwing
         val error = assertIs<State.Error>(state)
         assertEquals(failure, error.result)
+    }
+
+    @Test
+    fun parseMarkdown_crlfAndLoneCr_parseLikeLf() {
+        val lf = "```\na\n```\ntail\n\n| a |\n|---|\n| 1 |\n"
+
+        val expected = assertIs<State.Success>(parseMarkdown(lf))
+        listOf("\r\n", "\r").forEach { lineEnding ->
+            val actual = assertIs<State.Success>(parseMarkdown(lf.replace("\n", lineEnding)))
+
+            assertEquals(lf, actual.content)
+            assertEquals(expected.node, actual.node)
+        }
+    }
+
+    @Test
+    fun parseMarkdown_containerPrefixUpToTheLimit_isParsed() {
+        // the limit is per line
+        val line = ">".repeat(MAX_CONTAINER_PREFIX_LENGTH) + "a\n"
+        val state = assertIs<State.Success>(parseMarkdown(line + line))
+
+        assertIs<MarkdownNode.BlockQuote>(state.node.children.first())
+    }
+
+    @Test
+    fun parseMarkdown_containerPrefixPastTheLimit_isPlainSource() {
+        val length = MAX_CONTAINER_PREFIX_LENGTH + 1
+        listOf(
+            ">".repeat(length) + "a",
+            "text\r\n" + "- ".repeat(length / 2 + 1) + "a",
+            "- [x] ".repeat(length / 6 + 1) + "a",
+            "1. ".repeat(length / 3 + 1) + "a",
+            "\t".repeat(length / 4 + 1) + "a",
+            // 20 KB which keep the parser busy for more than 10 s
+            ("- ".repeat(999) + "a\n").repeat(10),
+        ).forEach { content ->
+            val state = assertIs<State.Success>(parseMarkdown(content))
+
+            val paragraph = assertIs<MarkdownNode.Paragraph>(state.node.children.single())
+            assertEquals(0, paragraph.start)
+            assertEquals(state.content.length, paragraph.end)
+        }
     }
 }

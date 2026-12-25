@@ -66,13 +66,13 @@ fun Markdown(
     padding: MarkdownPadding = markdownPadding(),
     dimens: MarkdownDimens = markdownDimens(),
     engine: MarkdownEngine = remember { JetBrainsMarkdownEngine() },
-    imageTransformer: ImageTransformer = NoOpImageTransformerImpl(),
+    imageTransformer: ImageTransformer = remember { NoOpImageTransformerImpl() },
     annotator: MarkdownAnnotator = markdownAnnotator(),
     extendedSpans: MarkdownExtendedSpans = markdownExtendedSpans(),
     inlineContent: MarkdownInlineContent = markdownInlineContent(),
     components: MarkdownComponents = markdownComponents(checkbox = { MarkdownCheckBox(it.content, it.node, it.typography.text) }),
     animations: MarkdownAnimations = markdownAnimations(),
-    referenceLinkHandler: ReferenceLinkHandler = ReferenceLinkHandlerImpl(),
+    referenceLinkHandler: ReferenceLinkHandler = remember(content) { ReferenceLinkHandlerImpl() },
     loading: @Composable (modifier: Modifier) -> Unit = { Box(modifier) },
     success: @Composable (state: State.Success, components: MarkdownComponents, modifier: Modifier) -> Unit = { state, components, modifier ->
         MarkdownSuccess(state = state, components = components, modifier = modifier)

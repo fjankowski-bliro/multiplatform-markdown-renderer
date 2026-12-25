@@ -13,16 +13,20 @@ import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
 import com.mikepenz.markdown.parser.MarkdownEngine
 import com.mikepenz.markdown.parser.MarkdownNode
 import com.mikepenz.markdown.utils.lookupLinkDefinitions
+import com.mikepenz.markdown.utils.plainSource
+import com.mikepenz.markdown.utils.scanContainerPrefix
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.withContext
 
 /**
@@ -86,8 +90,9 @@ fun rememberMarkdownState(
  * A [MarkdownState] that executes the parsing of the markdown content with the [MarkdownEngine] asynchronously.
  * This version accepts a suspend function block that returns the markdown content, allowing for dynamic loading.
  *
- * @param keys Optional keys that determine when the block should be re-executed. When any key changes, the block will be called again.
- * @param block A suspend function that returns the markdown content to parse.
+ * @param keys Optional keys that determine when the block should be re-executed. When any key changes, a still running
+ * block is cancelled and the block is called again.
+ * @param block A suspend function that returns the markdown content to parse. If it throws, the state becomes [State.Error].
  * @param lookupLinks Whether to lookup links in the parsed tree or not.
  * @param retainState Whether to retain the state of the [MarkdownState] or not, when the input changes
  * @param engine The [MarkdownEngine] to use for parsing.
@@ -113,11 +118,7 @@ fun rememberMarkdownState(
         )
     }
 
-    val state = remember {
-        MarkdownStateImpl(input).apply {
-            parseBlocking()
-        }
-    }
+    val state = remember { MarkdownStateImpl(input) }
 
     val keysList = remember(*keys) { keys.toList() }
     val currentKeys by rememberUpdatedState(keysList)
@@ -125,11 +126,19 @@ fun rememberMarkdownState(
 
     LaunchedEffect(Unit) {
         snapshotFlow { currentKeys }
-            .conflate()
-            .collect {
+            .collectLatest {
+                if (!retainState) state.setLoading()
+                val content = try {
+                    currentBlock()
+                } catch (e: Throwable) {
+                    // rethrows if this run was cancelled; a TimeoutCancellationException from the block is an error
+                    currentCoroutineContext().ensureActive()
+                    state.setError(e)
+                    return@collectLatest
+                }
                 state.updateInput(
                     Input(
-                        content = currentBlock(),
+                        content = content,
                         lookupLinks = lookupLinks,
                         engine = engine,
                         referenceLinkHandler = referenceLinkHandler,
@@ -184,7 +193,11 @@ internal class MarkdownStateImpl(
         if (input == newInput) return // don't do anything for the same input
         input = newInput
         // if we already have content don't go back to loading if retain state is set to true
-        if (!newInput.retainState) stateFlow.value = State.Loading(input.referenceLinkHandler)
+        if (!newInput.retainState) setLoading()
+    }
+
+    internal fun setLoading() {
+        stateFlow.value = State.Loading(input.referenceLinkHandler)
     }
 
     /**
@@ -210,14 +223,20 @@ internal class MarkdownStateImpl(
      */
     internal fun parseBlocking(): State {
         return try {
-            val parsedResult = input.engine.parse(input.content)
+            // not every parser treats CRLF or a lone CR as a line break everywhere
+            val content = input.content.replace("\r\n", "\n").replace('\r', '\n')
+            val parsedResult = if (scanContainerPrefix(content) == null) {
+                MarkdownNode.Document(0, content.length, listOf(plainSource(content)))
+            } else {
+                input.engine.parse(content)
+            }
             if (input.lookupLinks) {
                 val links = mutableMapOf<String, String?>()
-                lookupLinkDefinitions(links, parsedResult, input.content)
+                lookupLinkDefinitions(links, parsedResult, content)
                 links.onEach { (key, value) -> input.referenceLinkHandler.store(key, value) }
                 linkStateFlow.value = links
             }
-            State.Success(parsedResult, input.content, input.lookupLinks, input.referenceLinkHandler)
+            State.Success(parsedResult, content, input.lookupLinks, input.referenceLinkHandler)
         } catch (error: Throwable) {
             State.Error(error, input.referenceLinkHandler)
         }.also { result ->
@@ -266,6 +285,9 @@ fun parseMarkdownFlow(
  *
  * Note: parsing happens on the calling thread. For large documents consider invoking this off the main thread.
  *
+ * Content with a line starting with too many container markers is not parsed, the [State.Success] then holds it as one
+ * plain text paragraph.
+ *
  * @param content The markdown content to parse.
  * @param lookupLinks Whether to lookup links in the parsed tree or not.
  * @param engine The [MarkdownEngine] to use for parsing.
@@ -293,6 +315,9 @@ fun parseMarkdown(
  * Transforms a [Flow] of markdown content strings into a [Flow] of parsed [State] for use in non-composable contexts like view models.
  * As soon as the flow is collected, it will start parsing the content, and emit the state once ready.
  *
+ * A running parse always completes and is emitted; values arriving meanwhile are conflated to the latest one.
+ * Streaming consumers need `retainState = true`, otherwise every new value goes back to [State.Loading].
+ *
  * @param lookupLinks Whether to lookup links in the parsed tree or not
  * @param retainState Whether to retain the state of the [MarkdownState] or not, when the input changes
  * @param engine The [MarkdownEngine] to use for parsing.
@@ -300,7 +325,6 @@ fun parseMarkdown(
  *
  * @return A [Flow] of [State] that represents the parsed markdown state.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 fun Flow<String>.asMarkdownState(
     lookupLinks: Boolean = true,
     retainState: Boolean = false,
@@ -316,7 +340,8 @@ fun Flow<String>.asMarkdownState(
             retainState = retainState,
         )
     )
-    return transformLatest { content ->
+    // not transformLatest: the parse cannot be cancelled, so a fast producer would discard every result
+    return conflate().transform { content ->
         markdownState.updateInput(
             Input(
                 content = content,

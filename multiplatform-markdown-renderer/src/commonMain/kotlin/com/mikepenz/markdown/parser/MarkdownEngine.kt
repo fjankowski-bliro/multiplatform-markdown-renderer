@@ -7,6 +7,9 @@ import androidx.compose.runtime.Stable
  * Turns markdown text into [MarkdownNode]s, and thereby hides the actual parser library from the renderer.
  *
  * Engines are used as `remember` keys, so create one and reuse it.
+ *
+ * The text is untrusted and rendering is recursive, so show inline elements nested deeper than about 50 levels as their source.
+ * Blocks are limited by the renderer.
  */
 @Stable
 interface MarkdownEngine {

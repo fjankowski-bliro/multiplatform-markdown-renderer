@@ -8,13 +8,19 @@ import androidx.compose.runtime.remember
 import com.mikepenz.markdown.parser.JetBrainsMarkdownEngine
 import com.mikepenz.markdown.parser.MarkdownEngine
 import com.mikepenz.markdown.parser.MarkdownNode
+import com.mikepenz.markdown.utils.AppendOnlyText
 import com.mikepenz.markdown.utils.lookupLinkDefinitions
+import com.mikepenz.markdown.utils.plainSource
+import com.mikepenz.markdown.utils.scanContainerPrefix
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 @Composable
 fun rememberStreamingMarkdownState(
@@ -56,7 +62,7 @@ fun Flow<String>.collectAsStreamingMarkdownState(
 @Stable
 interface StreamingMarkdownState {
     /**
-     * The accumulated markdown content.
+     * The accumulated markdown content. Safe to read from any thread while [append] runs.
      */
     val content: CharSequence
 
@@ -73,6 +79,9 @@ interface StreamingMarkdownState {
      * The only way to update this [StreamingMarkdownState].
      *
      * This method is append-only. Callers should append chunks in source order.
+     * Parsing runs on [Dispatchers.Default]. An append which has started also completes if the caller is cancelled.
+     * If a line starts with too many container markers to be parsed, or the parser fails, this and all later snapshots
+     * hold the whole [content] as one plain text paragraph.
      */
     suspend fun append(chunk: String): Snapshot
 
@@ -101,13 +110,16 @@ internal class StreamingMarkdownStateImpl(
         referenceLinkHandler = input.referenceLinkHandler,
     )
 
-    override val content: StringBuilder = StringBuilder()
+    override val content: AppendOnlyText = AppendOnlyText()
     private val snapshotStateFlow: MutableStateFlow<StreamingMarkdownState.Snapshot> = MutableStateFlow(
         StreamingMarkdownState.Snapshot(emptyList(), emptyList()),
     )
     private val linkStateFlow: MutableStateFlow<Map<String, String?>> = MutableStateFlow(emptyMap())
     private val stableLinks = mutableMapOf<String, String?>()
     private var processedStableChildren = 0
+    private var endsWithCr = false
+    private var containerPrefix: Int? = 0
+    private var parserFailed = false
     private val appendMutex = Mutex()
     private val stream = engine.openStream()
 
@@ -119,20 +131,34 @@ internal class StreamingMarkdownStateImpl(
         get() = linkStateFlow.asStateFlow()
 
     override suspend fun append(chunk: String): StreamingMarkdownState.Snapshot = appendMutex.withLock {
-        content.append(chunk)
-        val parsed = stream.append(chunk)
-
-        if (lookupLinks) {
-            val links = lookupLinks(parsed.stable, parsed.tail)
-            links.forEach { (key, value) -> referenceLinkHandler.store(key, value) }
-            linkStateFlow.value = links
+        // cancelled half way, the content and parser would be ahead of the published snapshot
+        withContext(NonCancellable) {
+            val (nextSnapshot, links) = withContext(Dispatchers.Default) { parse(chunk) }
+            // published on the caller's context: a ReferenceLinkHandler need not be thread-safe
+            if (links != null) {
+                links.forEach { (key, value) -> referenceLinkHandler.store(key, value) }
+                linkStateFlow.value = links
+            }
+            snapshotStateFlow.value = nextSnapshot
+            snapshotStateFlow.value
         }
-        val nextSnapshot = StreamingMarkdownState.Snapshot(
-            stableAst = parsed.stable,
-            unstableAstTail = parsed.tail,
-        )
-        snapshotStateFlow.value = nextSnapshot
-        snapshotStateFlow.value
+    }
+
+    private fun parse(chunk: String): Pair<StreamingMarkdownState.Snapshot, Map<String, String?>?> {
+        // a CR already ended its line, so the LF completing a CRLF pair split across chunks is dropped
+        val text = (if (endsWithCr) chunk.removePrefix("\n") else chunk).replace("\r\n", "\n").replace('\r', '\n')
+        if (chunk.isNotEmpty()) endsWithCr = chunk.endsWith('\r')
+        content.append(text)
+        containerPrefix = containerPrefix?.let { scanContainerPrefix(text, it) }
+        // the parser keeps the text it failed on, so it is not fed again
+        val parsed = if (parserFailed || containerPrefix == null) null else runCatching { stream.append(text) }.getOrNull()
+        if (parsed == null) {
+            parserFailed = true
+            return StreamingMarkdownState.Snapshot(emptyList(), listOf(plainSource(content.toString()))) to null
+        }
+
+        val links = if (lookupLinks) lookupLinks(parsed.stable, parsed.tail) else null
+        return StreamingMarkdownState.Snapshot(stableAst = parsed.stable, unstableAstTail = parsed.tail) to links
     }
 
     private fun lookupLinks(

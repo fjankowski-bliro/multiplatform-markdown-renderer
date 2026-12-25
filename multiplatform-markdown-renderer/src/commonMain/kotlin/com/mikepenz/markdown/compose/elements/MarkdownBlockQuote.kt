@@ -23,6 +23,7 @@ import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.LocalMarkdownPadding
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.MarkdownElement
+import com.mikepenz.markdown.compose.MarkdownNesting
 import com.mikepenz.markdown.parser.MarkdownNode
 
 @Composable
@@ -78,7 +79,7 @@ fun MarkdownBlockQuote(
                 if (previous is MarkdownNode.BlockQuote) Spacer(Modifier.height(blockQuoteText.calculateTopPadding()))
                 if (child is MarkdownNode.BlockQuote) {
                     Spacer(Modifier.height(blockQuoteText.calculateBottomPadding()))
-                    MarkdownBlockQuote(content = content, node = child, style = style)
+                    MarkdownNesting(child, content) { MarkdownBlockQuote(content = content, node = child, style = style) }
                 } else {
                     MarkdownElement(
                         node = child,

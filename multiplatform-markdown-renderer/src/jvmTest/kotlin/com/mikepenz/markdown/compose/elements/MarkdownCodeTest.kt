@@ -2,8 +2,10 @@ package com.mikepenz.markdown.compose.elements
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.mikepenz.markdown.colors
 import com.mikepenz.markdown.compose.Markdown
 import com.mikepenz.markdown.compose.components.markdownComponents
+import com.mikepenz.markdown.typography
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -15,7 +17,7 @@ class MarkdownCodeTest {
         runComposeUiTest {
             setContent {
                 Markdown(
-                    markdown, testColors, testTypography, immediate = true,
+                    markdown, colors, typography, immediate = true,
                     components = markdownComponents(
                         codeFence = { MarkdownCodeFence(it.content, it.node) { code, language, _ -> rendered += code to language } },
                         codeBlock = { MarkdownCodeBlock(it.content, it.node) { code, language, _ -> rendered += code to language } },
@@ -29,7 +31,7 @@ class MarkdownCodeTest {
     @Test
     fun fence() {
         assertEquals(listOf("a\n\n  b" to "kotlin"), render("```kotlin\na\n\n  b\n```"))
-        assertEquals(listOf("a" to null), render("```\n  a\n```"))
+        assertEquals(listOf("  a" to null), render("```\n  a\n```"))
         assertEquals(listOf("" to null), render("```\n```"))
         assertEquals(listOf("\na\n" to "kt"), render("```kt\n\na\n\n```"))
     }

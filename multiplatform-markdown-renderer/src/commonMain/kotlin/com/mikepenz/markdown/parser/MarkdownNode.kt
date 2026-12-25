@@ -38,13 +38,19 @@ sealed interface MarkdownNode {
      * For blocks this library doesn't know. Rendered by `MarkdownComponents.custom`, or else through its [children].
      */
     @Immutable
-    interface CustomBlock : Block
+    interface CustomBlock : Block {
+        /** A copy with [offset] added to all positions, including those of its [children]. */
+        fun movedBy(offset: Int): CustomBlock
+    }
 
     /**
      * For inline syntax this library doesn't know. Rendered by the `MarkdownAnnotator`, or else through its [children].
      */
     @Immutable
-    interface CustomInline : Inline
+    interface CustomInline : Inline {
+        /** A copy with [offset] added to all positions, including those of its [children]. */
+        fun movedBy(offset: Int): CustomInline
+    }
 
     @Immutable
     data class Document(
@@ -252,6 +258,7 @@ sealed interface MarkdownNode {
         override val children: List<Inline>,
     ) : Inline
 
+    /** @param code The literal text. Line breaks in it are shown as spaces, unless `eolAsNewLine` is set. */
     @Immutable
     data class CodeSpan(
         override val start: Int,
@@ -327,4 +334,44 @@ sealed interface LinkTarget {
      */
     @Immutable
     data class Reference(val label: String) : LinkTarget
+}
+
+/** A copy of this node with [offset] added to its positions and those of its children. */
+@Suppress("UNCHECKED_CAST") // every branch returns the type of its node
+fun <N : MarkdownNode> N.movedBy(offset: Int): N {
+    fun <C : MarkdownNode> List<C>.moved() = map { it.movedBy(offset) }
+    val start = start + offset
+    val end = end + offset
+    return when (val node: MarkdownNode = this) {
+        is MarkdownNode.Document -> node.copy(start, end, node.children.moved())
+        is MarkdownNode.Paragraph -> node.copy(start, end, node.children.moved())
+        is MarkdownNode.Heading -> node.copy(start, end, children = node.children.moved())
+        is MarkdownNode.BlockQuote -> node.copy(start, end, node.children.moved())
+        is MarkdownNode.Alert -> node.copy(start, end, children = node.children.moved())
+        is MarkdownNode.BulletList -> node.copy(start, end, node.children.moved())
+        is MarkdownNode.OrderedList -> node.copy(start, end, children = node.children.moved())
+        is MarkdownNode.ListItem -> node.copy(start, end, children = node.children.moved())
+        is MarkdownNode.FencedCode -> node.copy(start, end)
+        is MarkdownNode.IndentedCode -> node.copy(start, end)
+        is MarkdownNode.Table -> node.copy(start, end, node.header.movedBy(offset), node.rows.moved())
+        is MarkdownNode.TableRow -> node.copy(start, end, node.children.moved())
+        is MarkdownNode.TableCell -> node.copy(start, end, node.children.moved())
+        is MarkdownNode.HorizontalRule -> node.copy(start, end)
+        is MarkdownNode.HtmlBlock -> node.copy(start, end)
+        is MarkdownNode.LinkDefinition -> node.copy(start, end)
+        is MarkdownNode.CustomBlock -> node.movedBy(offset)
+        is MarkdownNode.Text -> node.copy(start, end)
+        is MarkdownNode.SoftBreak -> node.copy(start, end)
+        is MarkdownNode.HardBreak -> node.copy(start, end)
+        is MarkdownNode.Emphasis -> node.copy(start, end, node.children.moved())
+        is MarkdownNode.Strong -> node.copy(start, end, node.children.moved())
+        is MarkdownNode.Strikethrough -> node.copy(start, end, node.children.moved())
+        is MarkdownNode.Highlight -> node.copy(start, end, node.children.moved())
+        is MarkdownNode.CodeSpan -> node.copy(start, end)
+        is MarkdownNode.Link -> node.copy(start, end, children = node.children.moved())
+        is MarkdownNode.Image -> node.copy(start, end)
+        is MarkdownNode.Math -> node.copy(start, end)
+        is MarkdownNode.HtmlInline -> node.copy(start, end)
+        is MarkdownNode.CustomInline -> node.movedBy(offset)
+    } as N
 }

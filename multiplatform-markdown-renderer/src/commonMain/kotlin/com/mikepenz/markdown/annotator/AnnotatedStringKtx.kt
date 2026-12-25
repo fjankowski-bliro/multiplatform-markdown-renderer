@@ -88,17 +88,21 @@ private fun AnnotatedString.Builder.appendInlines(
         withStyle(style) { appendInlines(content, children, annotatorSettings, inLink) }
 
     val annotate = annotatorSettings.annotator.annotate
+    val eolAsNewLine = annotatorSettings.annotator.config.eolAsNewLine
     nodes.forEach { node ->
         if (annotate != null && annotate(content, node)) return@forEach
         when (node) {
             is MarkdownNode.Text -> append(node.text)
-            is MarkdownNode.SoftBreak -> append(if (annotatorSettings.annotator.config.eolAsNewLine) '\n' else ' ')
+            is MarkdownNode.SoftBreak -> append(if (eolAsNewLine) '\n' else ' ')
             is MarkdownNode.HardBreak -> append('\n')
             is MarkdownNode.Emphasis -> appendStyled(SpanStyle(fontStyle = FontStyle.Italic), node.children)
             is MarkdownNode.Strong -> appendStyled(SpanStyle(fontWeight = FontWeight.Bold), node.children)
             is MarkdownNode.Strikethrough -> appendStyled(SpanStyle(textDecoration = TextDecoration.LineThrough), node.children)
             is MarkdownNode.Highlight -> appendStyled(annotatorSettings.highlightSpanStyle, node.children)
-            is MarkdownNode.CodeSpan -> withStyle(annotatorSettings.codeSpanStyle) { append(" ${node.code} ") }
+            is MarkdownNode.CodeSpan -> withStyle(annotatorSettings.codeSpanStyle) {
+                append(" ${if (eolAsNewLine) node.code else node.code.replace('\n', ' ')} ")
+            }
+
             is MarkdownNode.Link -> appendLink(content, node, annotatorSettings, inLink)
             is MarkdownNode.Image -> node.target.resolve(annotatorSettings.referenceLinkHandler)?.let { url ->
                 appendInlineContent("${MARKDOWN_TAG_IMAGE_URL}_$url", url)

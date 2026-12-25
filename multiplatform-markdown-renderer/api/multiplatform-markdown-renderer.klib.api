@@ -478,9 +478,13 @@ sealed interface com.mikepenz.markdown.parser/MarkdownNode { // com.mikepenz.mar
     open val children // com.mikepenz.markdown.parser/MarkdownNode.children|{}children[0]
         open fun <get-children>(): kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode> // com.mikepenz.markdown.parser/MarkdownNode.children.<get-children>|<get-children>(){}[0]
 
-    abstract interface CustomBlock : com.mikepenz.markdown.parser/MarkdownNode.Block // com.mikepenz.markdown.parser/MarkdownNode.CustomBlock|null[0]
+    abstract interface CustomBlock : com.mikepenz.markdown.parser/MarkdownNode.Block { // com.mikepenz.markdown.parser/MarkdownNode.CustomBlock|null[0]
+        abstract fun movedBy(kotlin/Int): com.mikepenz.markdown.parser/MarkdownNode.CustomBlock // com.mikepenz.markdown.parser/MarkdownNode.CustomBlock.movedBy|movedBy(kotlin.Int){}[0]
+    }
 
-    abstract interface CustomInline : com.mikepenz.markdown.parser/MarkdownNode.Inline // com.mikepenz.markdown.parser/MarkdownNode.CustomInline|null[0]
+    abstract interface CustomInline : com.mikepenz.markdown.parser/MarkdownNode.Inline { // com.mikepenz.markdown.parser/MarkdownNode.CustomInline|null[0]
+        abstract fun movedBy(kotlin/Int): com.mikepenz.markdown.parser/MarkdownNode.CustomInline // com.mikepenz.markdown.parser/MarkdownNode.CustomInline.movedBy|movedBy(kotlin.Int){}[0]
+    }
 
     sealed interface Block : com.mikepenz.markdown.parser/MarkdownNode // com.mikepenz.markdown.parser/MarkdownNode.Block|null[0]
 
@@ -1484,6 +1488,7 @@ final class com.mikepenz.markdown.parser/JetBrainsBlock : com.mikepenz.markdown.
     final fun copy(kotlin/Int = ..., kotlin/Int = ..., org.intellij.markdown/IElementType = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode> = ...): com.mikepenz.markdown.parser/JetBrainsBlock // com.mikepenz.markdown.parser/JetBrainsBlock.copy|copy(kotlin.Int;kotlin.Int;org.intellij.markdown.IElementType;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/JetBrainsBlock.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/JetBrainsBlock.hashCode|hashCode(){}[0]
+    final fun movedBy(kotlin/Int): com.mikepenz.markdown.parser/JetBrainsBlock // com.mikepenz.markdown.parser/JetBrainsBlock.movedBy|movedBy(kotlin.Int){}[0]
     final fun toString(): kotlin/String // com.mikepenz.markdown.parser/JetBrainsBlock.toString|toString(){}[0]
 }
 
@@ -1506,6 +1511,7 @@ final class com.mikepenz.markdown.parser/JetBrainsInline : com.mikepenz.markdown
     final fun copy(kotlin/Int = ..., kotlin/Int = ..., org.intellij.markdown/IElementType = ..., kotlin.collections/List<com.mikepenz.markdown.parser/MarkdownNode.Inline> = ...): com.mikepenz.markdown.parser/JetBrainsInline // com.mikepenz.markdown.parser/JetBrainsInline.copy|copy(kotlin.Int;kotlin.Int;org.intellij.markdown.IElementType;kotlin.collections.List<com.mikepenz.markdown.parser.MarkdownNode.Inline>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.mikepenz.markdown.parser/JetBrainsInline.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.mikepenz.markdown.parser/JetBrainsInline.hashCode|hashCode(){}[0]
+    final fun movedBy(kotlin/Int): com.mikepenz.markdown.parser/JetBrainsInline // com.mikepenz.markdown.parser/JetBrainsInline.movedBy|movedBy(kotlin.Int){}[0]
     final fun toString(): kotlin/String // com.mikepenz.markdown.parser/JetBrainsInline.toString|toString(){}[0]
 }
 
@@ -1711,6 +1717,7 @@ final fun (kotlin/String).com.mikepenz.markdown.annotator/buildMarkdownAnnotated
 final fun (kotlin/String).com.mikepenz.markdown.annotator/buildMarkdownAnnotatedString(com.mikepenz.markdown.parser/MarkdownNode, androidx.compose.ui.text/TextStyle, com.mikepenz.markdown.annotator/AnnotatorSettings): androidx.compose.ui.text/AnnotatedString // com.mikepenz.markdown.annotator/buildMarkdownAnnotatedString|buildMarkdownAnnotatedString@kotlin.String(com.mikepenz.markdown.parser.MarkdownNode;androidx.compose.ui.text.TextStyle;com.mikepenz.markdown.annotator.AnnotatorSettings){}[0]
 final fun (kotlinx.coroutines.flow/Flow<kotlin/String>).com.mikepenz.markdown.model/asMarkdownState(kotlin/Boolean = ..., kotlin/Boolean = ..., com.mikepenz.markdown.parser/MarkdownEngine = ..., com.mikepenz.markdown.model/ReferenceLinkHandler = ...): kotlinx.coroutines.flow/Flow<com.mikepenz.markdown.model/State> // com.mikepenz.markdown.model/asMarkdownState|asMarkdownState@kotlinx.coroutines.flow.Flow<kotlin.String>(kotlin.Boolean;kotlin.Boolean;com.mikepenz.markdown.parser.MarkdownEngine;com.mikepenz.markdown.model.ReferenceLinkHandler){}[0]
 final fun (kotlinx.coroutines.flow/Flow<kotlin/String>).com.mikepenz.markdown.model/collectAsStreamingMarkdownState(kotlin/Boolean, com.mikepenz.markdown.parser/MarkdownEngine?, com.mikepenz.markdown.model/ReferenceLinkHandler?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): com.mikepenz.markdown.model/StreamingMarkdownState // com.mikepenz.markdown.model/collectAsStreamingMarkdownState|collectAsStreamingMarkdownState@kotlinx.coroutines.flow.Flow<kotlin.String>(kotlin.Boolean;com.mikepenz.markdown.parser.MarkdownEngine?;com.mikepenz.markdown.model.ReferenceLinkHandler?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun <#A: com.mikepenz.markdown.parser/MarkdownNode> (#A).com.mikepenz.markdown.parser/movedBy(kotlin/Int): #A // com.mikepenz.markdown.parser/movedBy|movedBy@0:0(kotlin.Int){0§<com.mikepenz.markdown.parser.MarkdownNode>}[0]
 final fun com.mikepenz.markdown.annotator/annotatorSettings(androidx.compose.ui.text/TextLinkStyles?, androidx.compose.ui.text/SpanStyle?, com.mikepenz.markdown.model/MarkdownAnnotator?, com.mikepenz.markdown.model/ReferenceLinkHandler?, androidx.compose.ui.platform/UriHandler?, androidx.compose.ui.text/LinkInteractionListener?, androidx.compose.ui.text/SpanStyle?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): com.mikepenz.markdown.annotator/AnnotatorSettings // com.mikepenz.markdown.annotator/annotatorSettings|annotatorSettings(androidx.compose.ui.text.TextLinkStyles?;androidx.compose.ui.text.SpanStyle?;com.mikepenz.markdown.model.MarkdownAnnotator?;com.mikepenz.markdown.model.ReferenceLinkHandler?;androidx.compose.ui.platform.UriHandler?;androidx.compose.ui.text.LinkInteractionListener?;androidx.compose.ui.text.SpanStyle?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun com.mikepenz.markdown.annotator/com_mikepenz_markdown_annotator_DefaultAnnotatorSettings$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.annotator/com_mikepenz_markdown_annotator_DefaultAnnotatorSettings$stableprop_getter|com_mikepenz_markdown_annotator_DefaultAnnotatorSettings$stableprop_getter(){}[0]
 final fun com.mikepenz.markdown.compose.components/com_mikepenz_markdown_compose_components_CurrentComponentsBridge$stableprop_getter(): kotlin/Int // com.mikepenz.markdown.compose.components/com_mikepenz_markdown_compose_components_CurrentComponentsBridge$stableprop_getter|com_mikepenz_markdown_compose_components_CurrentComponentsBridge$stableprop_getter(){}[0]

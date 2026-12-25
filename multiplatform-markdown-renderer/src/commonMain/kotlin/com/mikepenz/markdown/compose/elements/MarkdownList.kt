@@ -24,6 +24,7 @@ import com.mikepenz.markdown.compose.LocalMarkdownPadding
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.LocalOrderedListHandler
 import com.mikepenz.markdown.compose.MarkdownElement
+import com.mikepenz.markdown.compose.MarkdownNesting
 import com.mikepenz.markdown.compose.components.MarkdownComponentModel
 import com.mikepenz.markdown.compose.components.MarkdownComponents
 import com.mikepenz.markdown.compose.elements.material.MarkdownBasicText
@@ -165,7 +166,7 @@ private fun MarkdownNestedListItem(
                 typography = markdownTypography,
                 extra = persistentMapOf(MARKDOWN_LIST_DEPTH_KEY to depth + 1)
             )
-            markdownComponents.orderedList.invoke(model)
+            MarkdownNesting(nestedChild, content) { markdownComponents.orderedList.invoke(model) }
         }
 
         is MarkdownNode.BulletList -> {
@@ -175,7 +176,7 @@ private fun MarkdownNestedListItem(
                 typography = markdownTypography,
                 extra = persistentMapOf(MARKDOWN_LIST_DEPTH_KEY to depth + 1)
             )
-            markdownComponents.unorderedList.invoke(model)
+            MarkdownNesting(nestedChild, content) { markdownComponents.unorderedList.invoke(model) }
         }
 
         else -> {

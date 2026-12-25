@@ -12,8 +12,8 @@ import com.mikepenz.markdown.compose.components.MarkdownComponent
 import com.mikepenz.markdown.compose.components.MarkdownComponents
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownText
-import com.mikepenz.markdown.compose.elements.testColors
-import com.mikepenz.markdown.compose.elements.testTypography
+import com.mikepenz.markdown.colors
+import com.mikepenz.markdown.typography
 import com.mikepenz.markdown.model.BulletHandler
 import com.mikepenz.markdown.model.StreamingMarkdownStateImpl
 import com.mikepenz.markdown.model.ReferenceLinkHandlerImpl
@@ -39,7 +39,7 @@ class MarkdownElementTest {
             val handler = BulletHandler { ordered, bullet, index, number, _ -> "$ordered $bullet ${number + index}" }
             CompositionLocalProvider(LocalBulletListHandler provides handler, LocalOrderedListHandler provides handler) {
                 Markdown(
-                    markdown, testColors, testTypography, immediate = true, components = components, engine = engine,
+                    markdown, colors, typography, immediate = true, components = components, engine = engine,
                     padding = markdownPadding(block = 10.dp),
                 )
             }
@@ -106,6 +106,7 @@ class MarkdownElementTest {
         class Panel(override val children: List<MarkdownNode>) : MarkdownNode.CustomBlock {
             override val start = 0
             override val end = 1
+            override fun movedBy(offset: Int) = this
         }
 
         val text = MarkdownNode.Text(0, 1, "text")
@@ -124,7 +125,7 @@ class MarkdownElementTest {
     @Test
     fun streamedReferencesBecomeLinksOnceDefined() = runComposeUiTest {
         val state = StreamingMarkdownStateImpl(true, JetBrainsMarkdownEngine(), ReferenceLinkHandlerImpl())
-        setContent { Markdown(state, testColors, testTypography) }
+        setContent { Markdown(state, colors, typography) }
         runBlocking { state.append("# a [b]\n") }
         onNodeWithText("a [b]").assertExists()
         runBlocking { state.append("[b]: /u\n\n") }

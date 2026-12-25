@@ -976,6 +976,8 @@ public final class com/mikepenz/markdown/parser/JetBrainsBlock : com/mikepenz/ma
 	public fun getStart ()I
 	public final fun getType ()Lorg/intellij/markdown/IElementType;
 	public fun hashCode ()I
+	public fun movedBy (I)Lcom/mikepenz/markdown/parser/JetBrainsBlock;
+	public synthetic fun movedBy (I)Lcom/mikepenz/markdown/parser/MarkdownNode$CustomBlock;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -994,6 +996,8 @@ public final class com/mikepenz/markdown/parser/JetBrainsInline : com/mikepenz/m
 	public fun getStart ()I
 	public final fun getType ()Lorg/intellij/markdown/IElementType;
 	public fun hashCode ()I
+	public fun movedBy (I)Lcom/mikepenz/markdown/parser/JetBrainsInline;
+	public synthetic fun movedBy (I)Lcom/mikepenz/markdown/parser/MarkdownNode$CustomInline;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -1130,6 +1134,7 @@ public final class com/mikepenz/markdown/parser/MarkdownNode$CodeSpan : com/mike
 }
 
 public abstract interface class com/mikepenz/markdown/parser/MarkdownNode$CustomBlock : com/mikepenz/markdown/parser/MarkdownNode$Block {
+	public abstract fun movedBy (I)Lcom/mikepenz/markdown/parser/MarkdownNode$CustomBlock;
 }
 
 public final class com/mikepenz/markdown/parser/MarkdownNode$CustomBlock$DefaultImpls {
@@ -1137,6 +1142,7 @@ public final class com/mikepenz/markdown/parser/MarkdownNode$CustomBlock$Default
 }
 
 public abstract interface class com/mikepenz/markdown/parser/MarkdownNode$CustomInline : com/mikepenz/markdown/parser/MarkdownNode$Inline {
+	public abstract fun movedBy (I)Lcom/mikepenz/markdown/parser/MarkdownNode$CustomInline;
 }
 
 public final class com/mikepenz/markdown/parser/MarkdownNode$CustomInline$DefaultImpls {
@@ -1569,6 +1575,10 @@ public final class com/mikepenz/markdown/parser/MarkdownNode$Text : com/mikepenz
 	public final fun getText ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mikepenz/markdown/parser/MarkdownNodeKt {
+	public static final fun movedBy (Lcom/mikepenz/markdown/parser/MarkdownNode;I)Lcom/mikepenz/markdown/parser/MarkdownNode;
 }
 
 public abstract interface class com/mikepenz/markdown/parser/MarkdownStream {

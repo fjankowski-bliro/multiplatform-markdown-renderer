@@ -6,6 +6,7 @@ import com.mikepenz.markdown.model.MarkdownAlertType
 import com.mikepenz.markdown.parser.MarkdownNode.Block
 import com.mikepenz.markdown.parser.MarkdownNode.Inline
 import com.mikepenz.markdown.utils.EntityConverter
+import com.mikepenz.markdown.utils.MAX_NESTING_DEPTH
 import org.intellij.markdown.IElementType
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
@@ -46,7 +47,9 @@ data class JetBrainsBlock(
     override val end: Int,
     val type: IElementType,
     override val children: List<MarkdownNode>,
-) : MarkdownNode.CustomBlock
+) : MarkdownNode.CustomBlock {
+    override fun movedBy(offset: Int) = copy(start = start + offset, end = end + offset, children = children.map { it.movedBy(offset) })
+}
 
 /** Inline content whose [type] was added by a custom flavour. */
 @Immutable
@@ -55,7 +58,9 @@ data class JetBrainsInline(
     override val end: Int,
     val type: IElementType,
     override val children: List<Inline>,
-) : MarkdownNode.CustomInline
+) : MarkdownNode.CustomInline {
+    override fun movedBy(offset: Int) = copy(start = start + offset, end = end + offset, children = children.map { it.movedBy(offset) })
+}
 
 private class JetBrainsMarkdownStream(flavour: MarkdownFlavourDescriptor) : MarkdownStream {
     private val content = StringBuilder()
@@ -162,7 +167,14 @@ private class JetBrainsNodeConverter(private val source: CharSequence) {
     }
 
     private fun tableRow(node: ASTNode, columns: Int = 0): MarkdownNode.TableRow {
-        val cells = node.children.filter { it.type == GFMTokenTypes.CELL }.map { MarkdownNode.TableCell(it.startOffset, it.endOffset, line(it)) }
+        val cells = node.children.mapIndexedNotNull { index, cell ->
+            when {
+                cell.type != GFMTokenTypes.CELL -> null
+                // The parser reports empty cells at the start of the document
+                cell.children.isEmpty() -> (node.children.getOrNull(index - 1)?.endOffset ?: node.startOffset).let { MarkdownNode.TableCell(it, it, emptyList()) }
+                else -> MarkdownNode.TableCell(cell.startOffset, cell.endOffset, line(cell))
+            }
+        }
         val end = node.blockEnd
         val missing = List((columns - cells.size).coerceAtLeast(0)) { MarkdownNode.TableCell(end, end, emptyList()) }
         return MarkdownNode.TableRow(node.startOffset, end, cells + missing)
@@ -189,8 +201,14 @@ private class JetBrainsNodeConverter(private val source: CharSequence) {
     /**
      * @param trim Whether to remove spaces at the start and end, those around line breaks are always removed.
      * @param inLink Whether to turn links into text, as links can't contain links.
+     * @param depth In how many other inline elements the [nodes] are.
      */
-    private fun inlines(nodes: List<ASTNode>, trim: Boolean = false, inLink: Boolean = false): List<Inline> {
+    private fun inlines(nodes: List<ASTNode>, trim: Boolean = false, inLink: Boolean = false, depth: Int = 0): List<Inline> {
+        if (depth > MAX_NESTING_DEPTH && nodes.isNotEmpty()) {
+            val start = nodes.first().startOffset
+            val end = nodes.last().endOffset
+            return listOf(MarkdownNode.Text(start, end, source.substring(start, end)))
+        }
         val result = mutableListOf<Inline>()
         // The parser splits text into many tokens, collect them until something else follows
         var textStart = -1
@@ -248,19 +266,19 @@ private class JetBrainsNodeConverter(private val source: CharSequence) {
                     result += MarkdownNode.SoftBreak(start, end)
                 }
 
-                MarkdownElementTypes.EMPH -> add(MarkdownNode.Emphasis(start, end, inlines(node.children.innerList(), inLink = inLink)))
-                MarkdownElementTypes.STRONG -> add(MarkdownNode.Strong(start, end, inlines(node.withoutDelimiters(2), inLink = inLink)))
-                GFMElementTypes.STRIKETHROUGH -> add(MarkdownNode.Strikethrough(start, end, inlines(node.withoutDelimiters(2), inLink = inLink)))
-                GFMElementTypes.HIGHLIGHT -> add(MarkdownNode.Highlight(start, end, inlines(node.withoutDelimiters(2), inLink = inLink)))
+                MarkdownElementTypes.EMPH -> add(MarkdownNode.Emphasis(start, end, inlines(node.children.innerList(), inLink = inLink, depth = depth + 1)))
+                MarkdownElementTypes.STRONG -> add(MarkdownNode.Strong(start, end, inlines(node.withoutDelimiters(2), inLink = inLink, depth = depth + 1)))
+                GFMElementTypes.STRIKETHROUGH -> add(MarkdownNode.Strikethrough(start, end, inlines(node.withoutDelimiters(2), inLink = inLink, depth = depth + 1)))
+                GFMElementTypes.HIGHLIGHT -> add(MarkdownNode.Highlight(start, end, inlines(node.withoutDelimiters(2), inLink = inLink, depth = depth + 1)))
                 MarkdownElementTypes.CODE_SPAN -> add(MarkdownNode.CodeSpan(start, end, codeSpan(node)))
                 GFMElementTypes.INLINE_MATH -> add(MarkdownNode.Math(start, end, node.raw.removeSurrounding("$"), display = false))
                 GFMElementTypes.BLOCK_MATH -> add(MarkdownNode.Math(start, end, node.raw.removeSurrounding("$$"), display = true))
                 MarkdownTokenTypes.HTML_TAG -> add(MarkdownNode.HtmlInline(start, end, node.raw))
-                MarkdownElementTypes.IMAGE -> add(image(node))
+                MarkdownElementTypes.IMAGE -> add(image(node, depth))
 
                 in LINKS -> {
                     // An undefined reference is just text, so URLs in it have to stay links
-                    val children = inlines(linkText(node), inLink = inLink || node.type == MarkdownElementTypes.INLINE_LINK)
+                    val children = inlines(linkText(node), inLink = inLink || node.type == MarkdownElementTypes.INLINE_LINK, depth = depth + 1)
                     if (inLink) {
                         finishText()
                         // Within a link, `[1]` is most likely just text
@@ -286,7 +304,7 @@ private class JetBrainsNodeConverter(private val source: CharSequence) {
                 else -> when {
                     node.type == MarkdownTokenTypes.LT && nextType == MarkdownTokenTypes.EMAIL_AUTOLINK -> Unit
                     node.type == MarkdownTokenTypes.GT && previousType == MarkdownTokenTypes.EMAIL_AUTOLINK -> Unit
-                    node.children.isNotEmpty() -> add(JetBrainsInline(start, end, node.type, inlines(node.children, inLink = inLink)))
+                    node.children.isNotEmpty() -> add(JetBrainsInline(start, end, node.type, inlines(node.children, inLink = inLink, depth = depth + 1)))
                     else -> {
                         // Several spaces are shown as one, start over at the last of them
                         val isSpace = node.type == MarkdownTokenTypes.WHITE_SPACE
@@ -302,19 +320,25 @@ private class JetBrainsNodeConverter(private val source: CharSequence) {
     }
 
     private fun codeSpan(node: ASTNode): String {
-        val code = node.children.innerList()
-            .filter { it.type != MarkdownTokenTypes.BLOCK_QUOTE }
-            .joinToString("") { if (it.type == MarkdownTokenTypes.EOL) " " else it.raw }
-        // One space on both sides separates the code from its backticks: `` `code` ``
-        val inner = if (code.length > 2 && code.startsWith(' ') && code.endsWith(' ') && code.isNotBlank()) code.substring(1, code.length - 1) else code
+        var lineStart = false
+        val code = node.children.innerList().filterNot { child ->
+            // Quote markers and indentation of a continuation line are not part of the code
+            val linePrefix = lineStart && (child.type == MarkdownTokenTypes.BLOCK_QUOTE || child.type == MarkdownTokenTypes.WHITE_SPACE)
+            if (!linePrefix) lineStart = child.type == MarkdownTokenTypes.EOL
+            // The first half of a Windows line break is its own token, which would hide the line break from the check above
+            linePrefix || child.raw == "\r"
+        }.joinToString("") { it.raw.replace("\r", "") }
+        // One space or line break on both sides separates the code from its backticks: `` `code` ``
+        val padded = code.any { it !in " \n" } && code.first() in " \n" && code.last() in " \n"
+        val inner = if (padded) code.substring(1, code.length - 1) else code
         // The only escape that also works in code, but just in tables
         val inTable = generateSequence(node.parent) { it.parent }.any { it.type == GFMTokenTypes.CELL }
         return if (inTable) inner.replace("\\|", "|") else inner
     }
 
-    private fun image(node: ASTNode): MarkdownNode.Image {
+    private fun image(node: ASTNode, depth: Int): MarkdownNode.Image {
         val link = node.children.first { it.type in LINKS }
-        val alt = inlines(linkText(link), trim = true, inLink = true).plainText()
+        val alt = inlines(linkText(link), trim = true, inLink = true, depth = depth + 1).plainText()
         return MarkdownNode.Image(node.startOffset, node.endOffset, linkTarget(link), alt.ifBlank { null })
     }
 
@@ -342,7 +366,7 @@ private class JetBrainsNodeConverter(private val source: CharSequence) {
     private fun List<Inline>.plainText(): String = joinToString("") {
         when (it) {
             is MarkdownNode.Text -> it.text
-            is MarkdownNode.CodeSpan -> it.code
+            is MarkdownNode.CodeSpan -> it.code.replace('\n', ' ')
             is MarkdownNode.Math -> it.formula
             is MarkdownNode.Image -> it.alt.orEmpty()
             is MarkdownNode.SoftBreak, is MarkdownNode.HardBreak -> " "
