@@ -26,6 +26,9 @@ class ExtendedSpans(
     internal var drawInstructions by mutableStateOf<List<SpanDrawInstructions>>(emptyList())
         private set
 
+    /** The same painters with draw instructions of their own, for a further text. */
+    internal fun copy(): ExtendedSpans = ExtendedSpans(*painters.toTypedArray())
+
     /**
      * Prepares [text] to be rendered by [painters]. [RoundedCornerSpanPainter] and [SquigglyUnderlineSpanPainter]
      * use this for removing background and underline spans so that they can be drawn manually.

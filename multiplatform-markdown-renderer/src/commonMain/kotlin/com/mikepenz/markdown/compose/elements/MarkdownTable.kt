@@ -184,7 +184,10 @@ fun MarkdownTableRow(
     Row(
         verticalAlignment = verticalAlignment, modifier = Modifier.widthIn(tableWidth)
     ) {
-        header.children.filter { it.type == CELL }.forEachIndexed { colIndex, cell ->
+        // `header` is the row here. GFM: the table header sets the column count, missing cells are empty.
+        val cells = header.children.filter { it.type == CELL }
+        val columns = header.parent?.findChildOfType(HEADER)?.children?.count { it.type == CELL } ?: cells.size
+        repeat(columns) { colIndex ->
             Column(
                 modifier = Modifier
                     .padding(tableCellPadding)
@@ -196,14 +199,16 @@ fun MarkdownTableRow(
                         )
                     },
             ) {
-                MarkdownTableBasicText(
-                    content = content,
-                    cell = cell,
-                    style = style,
-                    maxLines = maxLines,
-                    overflow = overflow,
-                    annotatorSettings = annotatorSettings,
-                )
+                cells.getOrNull(colIndex)?.let { cell ->
+                    MarkdownTableBasicText(
+                        content = content,
+                        cell = cell,
+                        style = style,
+                        maxLines = maxLines,
+                        overflow = overflow,
+                        annotatorSettings = annotatorSettings,
+                    )
+                }
             }
         }
     }

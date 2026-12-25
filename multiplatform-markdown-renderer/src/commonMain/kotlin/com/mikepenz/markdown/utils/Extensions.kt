@@ -33,12 +33,19 @@ const val MARKDOWN_TAG_IMAGE_URL = "MARKDOWN_IMAGE_URL"
  * reference forms) and `LINK_LABEL` (short reference form).
  */
 fun ASTNode.resolveImageAlt(content: String): String? {
+    // entities are not decoded in code, so alt text with a code span is left as it is
+    fun ASTNode.altText() = if (findChildOfTypeRecursive(MarkdownElementTypes.CODE_SPAN) == null) {
+        getDecodedTextInNode(content)
+    } else {
+        getUnescapedTextInNode(content)
+    }.trim('[', ']').trim()
+
     findChildOfTypeRecursive(MarkdownElementTypes.LINK_TEXT)?.let {
-        val text = it.getUnescapedTextInNode(content).trim('[', ']').trim()
+        val text = it.altText()
         if (text.isNotEmpty()) return text
     }
     findChildOfTypeRecursive(MarkdownElementTypes.LINK_LABEL)?.let {
-        val text = it.getUnescapedTextInNode(content).trim('[', ']').trim()
+        val text = it.altText()
         if (text.isNotEmpty()) return text
     }
     return null
@@ -54,8 +61,11 @@ fun ASTNode.resolveImageLink(
     content: String,
     referenceLinkHandler: ReferenceLinkHandler?,
 ): String? {
+    // the image's own destination first: `<url>` is not a LINK_DESTINATION, and the alt text may hold a link
+    // an empty one (`<>`) is no image: inline content with an empty alternate text throws
+    findChildOfType(MarkdownElementTypes.INLINE_LINK)?.findLinkDestination(content)?.let { return it.takeIf(String::isNotEmpty) }
     findChildOfTypeRecursive(MarkdownElementTypes.LINK_DESTINATION)?.let {
-        return it.getUnescapedTextInNode(content)
+        return it.getDestinationText(content).takeIf(String::isNotEmpty)
     }
     val refNode = findChildOfTypeRecursive(MarkdownElementTypes.FULL_REFERENCE_LINK)
         ?: findChildOfTypeRecursive(MarkdownElementTypes.SHORT_REFERENCE_LINK)
@@ -173,6 +183,21 @@ fun ASTNode.getUnescapedTextInNode(allFileText: CharSequence): String {
     )
 }
 
+/** [getUnescapedTextInNode] which also decodes HTML entities, for shown text and destinations. Not for code. */
+internal fun ASTNode.getDecodedTextInNode(allFileText: CharSequence): String =
+    EntityConverter.replaceEntities(getTextInNode(allFileText), processEntities = true, processEscapes = true)
+
+/** The destination of an inline link or a link definition, without the angle brackets of `<url>`. */
+internal fun ASTNode.findLinkDestination(content: CharSequence): String? =
+    (findChildOfType(MarkdownElementTypes.LINK_DESTINATION) ?: findChildOfType(MarkdownElementTypes.AUTOLINK))
+        ?.getDestinationText(content)
+
+private fun ASTNode.getDestinationText(content: CharSequence): String = EntityConverter.replaceEntities(
+    getTextInNode(content).toString().removeSurrounding("<", ">"),
+    processEntities = true,
+    processEscapes = true,
+)
+
 /**
  * Extension function to map auto-link nodes to a specified target type.
  *
@@ -236,7 +261,7 @@ internal fun lookupLinkDefinition(
             val destination = if (linkOnly) {
                 linkLabel
             } else {
-                node.findChildOfType(MarkdownElementTypes.LINK_DESTINATION)?.getUnescapedTextInNode(content)
+                node.findLinkDestination(content)
             }
             store[linkLabel] = destination
         }

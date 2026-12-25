@@ -41,8 +41,8 @@
 
 ```kotlin
 dependencies {
-    implementation("com.mikepenz:multiplatform-markdown-renderer:0.43.0")
-    implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.43.0") // or -m2
+    implementation("com.mikepenz:multiplatform-markdown-renderer:0.46.0")
+    implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.46.0") // or -m2
 }
 ```
 
@@ -325,7 +325,7 @@ Markdown(
 ```kotlin
 // In the VM setup the flow to parse the markdown
 val markdownFlow = parseMarkdownFlow("# Markdown")
-    .stateIn(lifecycleScope, SharingStarted.Eagerly, State.Loading())
+    .stateIn(viewModelScope, SharingStarted.Eagerly, State.Loading())
 
 // In the Composable use the flow
 val state by markdownFlow.collectAsStateWithLifecycle()
@@ -586,6 +586,9 @@ collecting for you:
 val streamingMarkdownState = chunkFlow.collectAsStreamingMarkdownState()
 Markdown(streamingMarkdownState = streamingMarkdownState)
 ```
+
+A new `Flow` instance starts a new, empty state, so keep the instance stable across recompositions
+(`remember` it or hold it in a view model).
 
 `StreamingMarkdownState.snapshot` exposes the split as a `StateFlow<Snapshot>` with `stableAst` and
 `unstableAstTail`, if you need to observe it. See `StreamingMarkDownPage` in the sample for a

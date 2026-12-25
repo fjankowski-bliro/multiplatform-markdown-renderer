@@ -33,7 +33,7 @@ import dev.snipme.highlights.model.ColorHighlight
 import dev.snipme.highlights.model.SyntaxLanguage
 import dev.snipme.highlights.model.SyntaxThemes
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.intellij.markdown.ast.ASTNode
 
 /** Default definition for the [MarkdownHighlightedCodeFence]. Uses default theme, attempts to apply language from markdown. */
@@ -142,21 +142,21 @@ private fun produceHighlightsState(
     immediate: Boolean,
 ): State<AnnotatedString> {
     if (immediate) {
-        val highlighted = remember(code) {
+        val highlighted = remember(code, language, highlightsBuilder) {
             buildHighlightedAnnotatedString(code, language, highlightsBuilder)
         }
         return rememberUpdatedState(highlighted)
     }
 
-    return produceState(
-        initialValue = AnnotatedString(text = code),
-        key1 = code,
-    ) {
-        val job = launch(Dispatchers.Default) {
-            value = buildHighlightedAnnotatedString(code, language, highlightsBuilder)
+    return produceState(AnnotatedString(text = code), code, language, highlightsBuilder) {
+        // show all of the new code at once: what was highlighted before stays so while the code only grows
+        val shown = value.text
+        if (shown != code) {
+            value = if (code.startsWith(shown)) value + AnnotatedString(code.substring(shown.length)) else AnnotatedString(code)
         }
-        awaitDispose {
-            job.cancel()
+        // withContext drops the result of a highlight run which was cancelled meanwhile
+        value = withContext(Dispatchers.Default) {
+            buildHighlightedAnnotatedString(code, language, highlightsBuilder)
         }
     }
 }
@@ -167,9 +167,9 @@ private fun buildHighlightedAnnotatedString(
     highlightsBuilder: Highlights.Builder,
 ): AnnotatedString {
     val syntaxLanguage = language?.let { SyntaxLanguage.getByName(it) }
+    // a copy per call: the builder is mutable and shared, also between threads
     val codeHighlights = highlightsBuilder
-        .code(code)
-        .let { if (syntaxLanguage != null) it.language(syntaxLanguage) else it }
+        .copy(code = code, language = syntaxLanguage ?: highlightsBuilder.language)
         .build()
         .getHighlights()
     return buildAnnotatedString {

@@ -23,7 +23,7 @@ import com.mikepenz.markdown.compose.elements.listDepth
 import com.mikepenz.markdown.model.MarkdownAlertType
 import com.mikepenz.markdown.model.MarkdownTypography
 import com.mikepenz.markdown.utils.findAlertType
-import com.mikepenz.markdown.utils.getUnescapedTextInNode
+import com.mikepenz.markdown.utils.getDecodedTextInNode
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import org.intellij.markdown.IElementType
@@ -44,8 +44,6 @@ data class MarkdownComponentModel(
     val typography: MarkdownTypography,
     val extra: ImmutableMap<String, Any> = persistentMapOf(),
 )
-
-private fun MarkdownComponentModel.getUnescapedTextInNode() = node.getUnescapedTextInNode(content)
 
 fun markdownComponents(
     text: MarkdownComponent = CurrentComponentsBridge.text,
@@ -159,7 +157,7 @@ private data class DefaultMarkdownComponents(
  */
 object CurrentComponentsBridge {
     val text: MarkdownComponent = {
-        MarkdownText(it.getUnescapedTextInNode(), it.node, style = it.typography.text)
+        MarkdownText(it.node.getDecodedTextInNode(it.content), it.node, style = it.typography.text)
     }
     val eol: MarkdownComponent = { }
     val codeFence: MarkdownComponent = {

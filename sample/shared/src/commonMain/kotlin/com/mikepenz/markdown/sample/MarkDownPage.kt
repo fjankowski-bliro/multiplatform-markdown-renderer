@@ -81,7 +81,6 @@ internal fun MarkDownPage(
                         showHeader = true,
                     )
                 },
-                checkbox = { MarkdownCheckBox(it.content, it.node, it.typography.text) },
             ),
             annotator = rememberCheckAnnotator(markdownAnnotatorConfig(showImageAltTooltip = true)),
             inlineContent = rememberCheckInlineContent(),

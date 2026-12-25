@@ -39,18 +39,23 @@ fun rememberStreamingMarkdownState(
 
 /**
  * Collects append-only markdown chunks from this [Flow] into a remembered [StreamingMarkdownState].
+ *
+ * A new [Flow] instance starts a new, empty state. The instance must therefore stay the same across recompositions:
+ * `remember` it, or keep it in a view model, rather than creating or transforming it in the composable.
  */
 @Composable
 fun Flow<String>.collectAsStreamingMarkdownState(
     lookupLinks: Boolean = true,
     flavour: MarkdownFlavourDescriptor = remember { GFMFlavourDescriptor() },
-    referenceLinkHandler: ReferenceLinkHandler = remember { ReferenceLinkHandlerImpl() },
+    referenceLinkHandler: ReferenceLinkHandler = remember(this) { ReferenceLinkHandlerImpl() },
 ): StreamingMarkdownState {
-    val markdownState = rememberStreamingMarkdownState(
-        lookupLinks = lookupLinks,
-        flavour = flavour,
-        referenceLinkHandler = referenceLinkHandler,
-    )
+    val markdownState = remember(this, lookupLinks, flavour, referenceLinkHandler) {
+        StreamingMarkdownStateImpl(
+            lookupLinks = lookupLinks,
+            flavour = flavour,
+            referenceLinkHandler = referenceLinkHandler,
+        )
+    }
 
     LaunchedEffect(this, markdownState) {
         collect { chunk ->
