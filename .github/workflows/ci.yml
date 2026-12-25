@@ -60,7 +60,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: xcode-27
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       security-events: write
@@ -102,10 +102,6 @@ jobs:
           path: |
             sample/android/build/reports/paparazzi/debug/
             sample/android/build/paparazzi/failures/
-
-      - name: Api Check
-        if: github.event_name  == 'pull_request'
-        run: ./gradlew checkKotlinAbi
 
       - name: Run Lint
         if: github.event_name == 'pull_request'
@@ -151,6 +147,31 @@ jobs:
         with:
           name: "App-Artifacts"
           path: artifacts/*
+
+  # Needs macOS, as the API files include the Apple targets
+  api_check:
+    name: API Check
+    if: github.event_name == 'pull_request'
+    runs-on: xcode-27
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'zulu'
+          java-version: |
+            17
+            21
+
+      - name: Copy CI gradle.properties
+        run: mkdir -p ~/.gradle ; cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Api Check
+        run: ./gradlew checkKotlinAbi
 
   release:
     name: Release
